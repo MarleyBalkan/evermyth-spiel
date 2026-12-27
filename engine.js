@@ -140,17 +140,18 @@ function titanReward(s,dmg){let t=0;while(dmg>=titanStep(t))t++;const neu=Math.m
 
 /* ---------- Beschwören ---------- */
 const SECRET=.0002; // Chance je Secret und Beschwörung, ohne Garantie. Steht im Portal und im Index.
-// Beschworen wird nur noch in den Toren der fünf Fraktionen (b). Eine Beschwörungsrolle („alle“) gilt in jedem Tor.
-const FRAKT=Object.keys(FACTION),tor=b=>FACTION[b]?b:'glut';
-const wunschListe=(s,r,f)=>(s.wunsch[f]||[]).filter(i=>HERO[i]&&HERO[i].r===r);
+// Sechs Tore (b): „alle“ mit Helden jeder Fraktion und je eins für die fünf Fraktionen. Eine Beschwörungsrolle („alle“) gilt in jedem Tor.
+// Wünsche: Im Fraktionstor zählen die der Fraktion, im Tor „alle“ alle zusammen.
+const FRAKT=Object.keys(FACTION),tor=b=>FACTION[b]?b:'alle';
+const wunschListe=(s,r,f)=>(FACTION[f]?s.wunsch[f]||[]:Object.values(s.wunsch).flat()).filter(i=>HERO[i]&&HERO[i].r===r);
 // Preis für n Beschwörungen: erst Rollen der Fraktion, dann allgemeine Rollen, der Rest in Kristallen
-function preis(s,b,n){const k=tor(b),r=Math.min(n,s.rolle[k]),a=Math.min(n-r,s.rolle.alle),x=(n-r-a)*ROLLEN[k].preis;return{k,rollen:r,alle:a,kristall:x,geht:s.kristall>=x};}
+function preis(s,b,n){const k=tor(b),r=Math.min(n,s.rolle[k]),a=k==='alle'?0:Math.min(n-r,s.rolle.alle),x=(n-r-a)*ROLLEN[k].preis;return{k,rollen:r,alle:a,kristall:x,geht:s.kristall>=x};}
 function zahle(s,b,n){const p=preis(s,b,n);if(!p.geht)return false;s.rolle[p.k]-=p.rollen;s.rolle.alle-=p.alle;s.kristall-=p.kristall;return true;}
 const pityVon=s=>s.pity; // ein Zähler für alle Tore
 const secrets=f=>Object.keys(HERO).filter(i=>HERO[i].r===4&&(!f||HERO[i].f===f));
-function pullOne(s,b,min=1){const f=tor(b),G=secrets(f);s.n.pull++;if(G.length&&(s.test?.secret||Math.random()<SECRET*G.length)){if(s.test)s.test.secret=0;return neuHeld(s,pick(G),4);}
+function pullOne(s,b,min=1){const f=FACTION[b]?b:null,G=secrets(f);s.n.pull++;if(G.length&&(s.test?.secret||Math.random()<SECRET*G.length)){if(s.test)s.test.secret=0;return neuHeld(s,pick(G),4);}
   const p=s.pity+1,x=Math.random();let r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:1;if(p>=PITY)r=3;r=Math.max(r,min);s.pity=r===3?0:p;
-  const w=wunschListe(s,r,f);return neuHeld(s,pick(w.length?w:Object.keys(HERO).filter(i=>HERO[i].r===r&&HERO[i].f===f)),r);}
+  const w=wunschListe(s,r,f);return neuHeld(s,pick(w.length?w:Object.keys(HERO).filter(i=>HERO[i].r===r&&(!f||HERO[i].f===f))),r);}
 function neuHeld(s,id,r){const o={id,r,...addHero(s,id)};s.heroes[o.uid].neu=1;return o;}
 // Erster Held im Tutorial: immer ein epischer Angreifer, damit der Einstieg gelingt
 function pullStart(s){const id=pick(Object.keys(HERO).filter(i=>HERO[i].r===2&&(HERO[i].role==='kaempfer'||HERO[i].role==='schuetze')));s.n.pull++;return neuHeld(s,id,2);}
