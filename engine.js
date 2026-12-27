@@ -3,14 +3,15 @@ const now=()=>Date.now();
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const maxLv=s=>Math.max(0,...Object.values(s.heroes).map(h=>h.lv));
 const RES=['gold','essenz','kristall','schluessel'];
-const KEY_MAX=6,KEY_MS=20*60e3,FREE_MS=4*3600e3,CHEST_CAP=12*3600,PITY=100;
-const RATE={3:.05,2:.23,1:.72};
+const KEY_MAX=6,KEY_MS=20*60e3,FREI={basis:8*3600e3,alle:48*3600e3},CHEST_CAP=12*3600,PITY=100;
+// Chancen je Ruf (28.12.2026, Vorgabe des Nutzers): Schlüssel = r, also Sterne minus 2. Fraktionstore haben die Chancen des Legendenrufs
+const RATE={basis:{'-1':.56,0:.34,1:.085,2:.0145,3:.0005},alle:{1:.7842,2:.2,3:.0158}},WUNSCH=.7; // WUNSCH = Anteil der 4- und 5-Sterne, die von der Wunschliste kommen
 
 function newState(){
   return{v:1,saved:now(),gold:300,essenz:40,kristall:600,schluessel:4,keyT:now(),stage:1,farm:0,auto:true,speed:1,ton:true,volM:.65,volS:.8,fps:60,wenig:false,
     heroes:{},team:[null,null,null,null,null],index:{},lohn:{},nextHero:1,jagd:null,platz:PLATZ0,tut:0,
-    items:[],nextItem:1,pity:0,freeT:0,chestT:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
-    rolle:{alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
+    items:[],nextItem:1,pity:0,frei:{basis:0,alle:0},chestT:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
+    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
     tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
     n:{truhe:0,lvl:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{}};
 }
@@ -21,7 +22,7 @@ const newHero=id=>({id,lv:1,aw:0,tal:[0,0,0]});
 const anzahl=s=>Object.keys(s.heroes).length,istSecret=u=>HERO[hid(u)].r===4;
 // Gleiche 3-Sterne-Helden auf Level 1 liegen auf einem Stapel und brauchen zusammen nur einen Platz
 const getragen=s=>new Set(s.items.map(i=>i.on).filter(Boolean));
-const stapelbar=(s,u,on)=>{const h=s.heroes[u];return HERO[hid(u)].r===1&&h.lv===1&&!h.aw&&!h.lock&&!s.team.includes(u)&&!on.has(u);};
+const stapelbar=(s,u,on)=>{const h=s.heroes[u];return HERO[hid(u)].r<=1&&h.lv===1&&!h.aw&&!h.lock&&!s.team.includes(u)&&!on.has(u);};
 function belegt(s){const on=getragen(s),k=new Set();let n=0;for(const u in s.heroes){if(stapelbar(s,u,on))k.add(hid(u));else n++;}return n+k.size;}
 function addHero(s,id){const uid=id+'~'+s.nextHero++,neu=!s.index[id];s.heroes[uid]=newHero(id);if(HERO[id].r===4)s.heroes[uid].lock=true;s.index[id]=1;return{uid,neu};}
 // Alte Spielstände: Doppelte lagen als Zähler am Helden, jetzt werden daraus einzelne Exemplare
@@ -31,7 +32,7 @@ function altStand(s,d){const z=Object.values(s.pityB||{});if(z.length){s.pity=Ma
 const kosten=lv=>{const r={gold:0,essenz:0};for(let l=1;l<lv;l++){r.gold+=costGold(l);r.essenz+=costEss(l);}return r;};
 // Fusion: was die nächste Stufe kostet und wer dafür in Frage kommt. Team und Geschützte sind nie dabei.
 const fKosten=(s,u)=>(istSecret(u)?FKOST.secret:FKOST.normal)[s.heroes[u].aw]||[];
-const fArt=(s,u,t,x)=>{const a=HERO[hid(u)],b=HERO[hid(x)];return t==='doppelt'?hid(x)===hid(u):t==='secret'?b.r===4:t==='fuenf'?b.r===3:b.r<4&&b.f===a.f&&(t!=='futter2'||s.heroes[x].aw>=2);};
+const fArt=(s,u,t,x)=>{const a=HERO[hid(u)],b=HERO[hid(x)];return t==='doppelt'?hid(x)===hid(u):t==='secret'?b.r===4:t==='fuenf'?b.r===3:b.r<4&&(b.r>0||a.r<1)&&b.f===a.f&&(t!=='futter2'||s.heroes[x].aw>=2);};
 // Schwächste zuerst, eigene Doppelte so spät wie möglich
 const fWert=(s,u,x)=>HERO[hid(x)].r*1e7+s.heroes[x].aw*1e6+s.heroes[x].lv*10+(hid(x)===hid(u)?5:0);
 const opfer=(s,u,t)=>Object.keys(s.heroes).filter(x=>x!==u&&!s.team.includes(x)&&!s.heroes[x].lock&&fArt(s,u,t,x)).sort((a,b)=>fWert(s,u,a)-fWert(s,u,b));
@@ -42,7 +43,7 @@ const fVoll=(s,u,w)=>{const K=fKosten(s,u);return K.length>0&&K.every(([,n],i)=>
 function fKann(s,u){const K=fKosten(s,u);if(!K.length)return false;const weg=new Set();for(const[t,n]of K.slice().reverse()){let k=0;for(const x of opfer(s,u,t)){if(k>=n)break;if(!weg.has(x)){weg.add(x);k++;}}if(k<n)return false;}return true;}
 function fusion(s,u,w){if(!fVoll(s,u,w))return false;const L=w.flat(),K=fKosten(s,u);if(new Set(L).size!==L.length||L.some(x=>!s.heroes[x]||x===u||s.heroes[x].lock||s.team.includes(x))||K.some(([t],i)=>w[i].some(x=>!fArt(s,u,t,x))))return false;L.forEach(x=>entferne(s,x));s.heroes[u].aw++;s.n.awake++;return true;}
 function entferne(s,u){const k=kosten(s.heroes[u].lv);s.gold+=k.gold;s.essenz+=k.essenz;s.items.forEach(i=>{if(i.on===u)i.on=null;});delete s.heroes[u];}
-const ABSCHIED={1:5,2:25,3:120,4:3000},abschied=(s,u)=>ABSCHIED[HERO[hid(u)].r]*(1+s.heroes[u].aw);
+const ABSCHIED={'-1':1,0:2,1:5,2:25,3:120,4:3000},abschied=(s,u)=>ABSCHIED[HERO[hid(u)].r]*(1+s.heroes[u].aw);
 const lvCap=h=>HERO[h.id].r===4?100+h.aw*10:50+h.aw*20;
 const costGold=l=>Math.round(34*Math.pow(1.098,l-1)*(1+l*.06));
 const costEss=l=>Math.round(5*Math.pow(1.082,l-1)*(1+l*.04));
@@ -116,12 +117,12 @@ const stageGold=n=>Math.round(26*Math.pow(1.072,n-1)),stageEss=n=>Math.round(5*M
 const idleRate=s=>{const n=Math.max(1,s.stage-1);return{gold:stageGold(n)/26,essenz:stageEss(n)/26,kristall:.011+n*.0002};};
 function chest(s){const sec=Math.min(CHEST_CAP,Math.max(0,(now()-s.chestT)/1000)),r=idleRate(s);
   return{sec,gold:Math.floor(r.gold*sec),essenz:Math.floor(r.essenz*sec),kristall:Math.floor(r.kristall*sec),items:Math.min(12,Math.floor(sec/1500))};}
-function give(s,r){for(const k of RES)if(r[k])s[k]+=r[k];if(r.rolle)s.rolle.alle+=r.rolle;if(r.frolle)for(const f in FACTION)s.rolle[f]+=r.frolle;for(const f in FACTION)if(r['r_'+f])s.rolle[f]+=r['r_'+f];}
+function give(s,r){for(const k of RES)if(r[k])s[k]+=r[k];if(r.rolle)s.rolle.alle+=r.rolle;if(r.brolle)s.rolle.basis+=r.brolle;if(r.frolle)for(const f in FACTION)s.rolle[f]+=r.frolle;for(const f in FACTION)if(r['r_'+f])s.rolle[f]+=r['r_'+f];}
 function regenKeys(s){if(s.schluessel>=KEY_MAX){s.keyT=now();return;}const n=Math.floor((now()-s.keyT)/KEY_MS);if(n>0){s.schluessel=Math.min(KEY_MAX,s.schluessel+n);s.keyT+=n*KEY_MS;}}
 const BAG=80;
 function addItem(s,i){if(s.items.filter(x=>!x.on).length>=BAG){s.gold+=sellVal(i);return false;}s.items.push(i);return true;}
 function winStage(s,n){const first=n===s.stage,boss=n%10===0,r={gold:Math.round(stageGold(n)*(first?2:1)*(boss?3:1)),essenz:Math.round(stageEss(n)*(first?2:1)*(boss?3:1)),items:[]};
-  if(first){r.kristall=boss?200:25;s.stage++;if(boss)r.rolle=2;}
+  if(first){r.brolle=boss?5:1;r.kristall=boss?200:25;s.stage++;if(boss)r.rolle=2;}
   if(boss&&first){r.schluessel=1;const i=makeItem(s,n,{min:2,luck:1});r.items.push(i);}
   else if(Math.random()<(first?.4:.11)||n===2)r.items.push(makeItem(s,n));
   s.n.win++;give(s,r);r.items.forEach(i=>addItem(s,i));return r;}
@@ -140,18 +141,19 @@ function titanReward(s,dmg){let t=0;while(dmg>=titanStep(t))t++;const neu=Math.m
 
 /* ---------- Beschwören ---------- */
 const SECRET=.0002; // Chance je Secret und Beschwörung, ohne Garantie. Steht im Portal und im Index.
-// Sechs Tore (b): „alle“ mit Helden jeder Fraktion und je eins für die fünf Fraktionen. Eine Beschwörungsrolle („alle“) gilt in jedem Tor.
-// Wünsche: Im Fraktionstor zählen die der Fraktion, im Tor „alle“ alle zusammen.
-const FRAKT=Object.keys(FACTION),tor=b=>FACTION[b]?b:'alle';
+// Sieben Tore (b): „basis“ = Wandererruf (1 bis 5 Sterne), „alle“ = Legendenruf (3 bis 5 Sterne), beide mit Helden jeder Fraktion, dazu die fünf Fraktionstore. Eine Legendenrolle („alle“) gilt auch in den Fraktionstoren.
+// Wünsche: Im Fraktionstor zählen die der Fraktion, in den beiden Rufen alle zusammen.
+const FRAKT=Object.keys(FACTION),tor=b=>FACTION[b]||b==='basis'?b:'alle',chancen=b=>RATE[b==='basis'?b:'alle'];
 const wunschListe=(s,r,f)=>(FACTION[f]?s.wunsch[f]||[]:Object.values(s.wunsch).flat()).filter(i=>HERO[i]&&HERO[i].r===r);
 // Preis für n Beschwörungen: erst Rollen der Fraktion, dann allgemeine Rollen, der Rest in Kristallen
-function preis(s,b,n){const k=tor(b),r=Math.min(n,s.rolle[k]),a=k==='alle'?0:Math.min(n-r,s.rolle.alle),x=(n-r-a)*ROLLEN[k].preis;return{k,rollen:r,alle:a,kristall:x,geht:s.kristall>=x};}
+function preis(s,b,n){const k=tor(b),r=Math.min(n,s.rolle[k]),a=!FACTION[k]?0:Math.min(n-r,s.rolle.alle),x=(n-r-a)*ROLLEN[k].preis;return{k,rollen:r,alle:a,kristall:x,geht:s.kristall>=x};}
 function zahle(s,b,n){const p=preis(s,b,n);if(!p.geht)return false;s.rolle[p.k]-=p.rollen;s.rolle.alle-=p.alle;s.kristall-=p.kristall;return true;}
 const pityVon=s=>s.pity; // ein Zähler für alle Tore
 const secrets=f=>Object.keys(HERO).filter(i=>HERO[i].r===4&&(!f||HERO[i].f===f));
-function pullOne(s,b,min=1){const f=FACTION[b]?b:null,G=secrets(f);s.n.pull++;if(G.length&&(s.test?.secret||Math.random()<SECRET*G.length)){if(s.test)s.test.secret=0;return neuHeld(s,pick(G),4);}
-  const p=s.pity+1,x=Math.random();let r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:1;if(p>=PITY)r=3;r=Math.max(r,min);s.pity=r===3?0:p;
-  const w=wunschListe(s,r,f);return neuHeld(s,pick(w.length?w:Object.keys(HERO).filter(i=>HERO[i].r===r&&(!f||HERO[i].f===f))),r);}
+function pullOne(s,b,min=1){const f=FACTION[b]?b:null,basis=b==='basis',G=basis?[]:secrets(f),R=chancen(b);s.n.pull++;if(G.length&&(s.test?.secret||Math.random()<SECRET*G.length)){if(s.test)s.test.secret=0;return neuHeld(s,pick(G),4);}
+  let x=Math.random(),r=basis?-1:1;for(const k of[3,2,1,0])if(R[k]){if(x<R[k]){r=k;break;}x-=R[k];}
+  if(!basis){const p=s.pity+1;if(p>=PITY)r=3;r=Math.max(r,min);s.pity=r===3?0:p;}
+  const w=wunschListe(s,r,f),alle=Object.keys(HERO).filter(i=>HERO[i].r===r&&(!f||HERO[i].f===f)),rest=alle.filter(i=>!w.includes(i));return neuHeld(s,pick(w.length&&(Math.random()<WUNSCH||!rest.length)?w:rest),r);}
 function neuHeld(s,id,r){const o={id,r,...addHero(s,id)};s.heroes[o.uid].neu=1;return o;}
 // Erster Held im Tutorial: immer ein epischer Angreifer, damit der Einstieg gelingt
 function pullStart(s){const id=pick(Object.keys(HERO).filter(i=>HERO[i].r===2&&(HERO[i].role==='kaempfer'||HERO[i].role==='schuetze')));s.n.pull++;return neuHeld(s,id,2);}
@@ -174,7 +176,7 @@ function loginHol(s){if(!loginBereit(s))return null;const r=KALENDER[s.login.nr%
 /* ---------- Türme: endlos, jede Etage etwas schwerer ---------- */
 const turmStufe=l=>2+Math.round(l*1.7);
 function turmFoes(k,l){const n=turmStufe(l),F=Object.keys(FACTION),f=k==='alle'?F[(l-1)%5]:k,[M,B]=TURMVOLK[f];if(l%10===0)return[foe(B[(l/10-1)%2|0],n,0),foe(M[l%4],n,2),foe(M[(l+1)%4],n,4)];
-  if(l%5===0){const H=Object.keys(HERO).filter(i=>HERO[i].r<4&&(k==='alle'||HERO[i].f===k)),vorn=H.filter(i=>['tank','kaempfer'].includes(HERO[i].role)),hint=H.filter(i=>!vorn.includes(i)),w=(L,i)=>L[(l*3+i*5)%L.length],T=[w(vorn,0),w(vorn,1),w(hint,0),w(hint,1),w(hint,2)].slice(0,k==='alle'?5:4);return[...new Set(T)].map((id,i)=>foe(id,n,i,{k:.92}));}
+  if(l%5===0){const H=Object.keys(HERO).filter(i=>HERO[i].r>0&&HERO[i].r<4&&(k==='alle'||HERO[i].f===k)),vorn=H.filter(i=>['tank','kaempfer'].includes(HERO[i].role)),hint=H.filter(i=>!vorn.includes(i)),w=(L,i)=>L[(l*3+i*5)%L.length],T=[w(vorn,0),w(vorn,1),w(hint,0),w(hint,1),w(hint,2)].slice(0,k==='alle'?5:4);return[...new Set(T)].map((id,i)=>foe(id,n,i,{k:.92}));}
   return Array.from({length:Math.min(5,3+(l>8)+(l>20))},(_,i)=>foe(M[(i+l)%4],n,i));}
 function turmLohn(s,k,l){const n=turmStufe(l),z=l%10===0,r={gold:Math.round(stageGold(n)*6),kristall:z?100:20};if(k==='alle')r.rolle=z?5:1;else r['r_'+k]=z?3:1;s.turm[k]++;s.n.turm++;give(s,r);return r;}
 // Fraktionstürme: das stärkste Team dieser Fraktion tritt von selbst an
