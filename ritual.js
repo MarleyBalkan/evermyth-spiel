@@ -48,7 +48,20 @@ function schein(q,x,y,R,c,a=1){const alt=q.globalCompositeOperation;q.globalComp
 // Beschwörungskristall (fx/w_kristall.png): 0 ganz, 1 mit Rissen, 2 zerspringt. Graustufen, eingefärbt in der Farbe der Seltenheit. auf = wie weit er aus dem Boden gewachsen ist
 const DR={};
 function tonBild(name,cA,cB){const D=TON[name];if(!D)return null;const k=name+cA+cB;if(DR[k])return DR[k];const e=document.createElement('canvas');e.width=D.w;e.height=D.h;const x=e.getContext('2d'),im=x.createImageData(D.w,D.h),p=new Uint32Array(im.data.buffer),T=ftoene(cA,cB);for(let i=0;i<p.length;i++)if(D.a[i]<9)p[i]=T[Math.min(5,D.a[i]+(D.a[i]>2?1:0))];x.putImageData(im,0,0);return DR[k]=e;}
-function kristall(q,x,y,z,nr,C,auf=1,hoch=1){const im=tonBild('kristall',C[0],C[1]);if(!im||auf<=0)return;const w=im.width/3,h=im.height,n=Math.max(1,Math.round(h*(nr>1?1:.86)*Math.min(1,auf)*hoch));q.imageSmoothingEnabled=false;q.drawImage(im,nr*w,0,w,n,Math.round(x)-w/2*z,Math.round(y)+(4-n)*z,w*z,n*z);}
+/* Der Kristall steht immer in voller Größe und steckt im Boden: Der Fuß ist rund abgeschnitten, davor liegen Splitter, darunter ein dunkler Rand.
+   Statt zu wachsen, füllt er sich von unten nach oben mit Licht (licht 0 bis 1). hoch = Größe der kleinen Nebenkristalle, nr 2 = zerspringt */
+const KBILD=new Map();
+function kristallBild(im,C,nr,hoch){const k=C[0]+C[1]+nr+'_'+hoch;let o=KBILD.get(k);if(o)return o;const w=im.width/3,n=Math.round(70*hoch),B=w+16,H=n+8,neu=()=>{const e=document.createElement('canvas');e.width=B;e.height=H;return e;},voll=neu(),g=voll.getContext('2d');g.imageSmoothingEnabled=false;
+  g.drawImage(im,nr*w,0,w,n,8,0,w,n);const d=g.getImageData(0,0,B,n),p=d.data;let l=B,r=0;for(let y=n-4;y<n;y++)for(let x=0;x<B;x++)if(p[(y*B+x)*4+3]){l=Math.min(l,x);r=Math.max(r,x);}const m=(l+r)/2,h=Math.max(4,(r-l)/2+1);
+  for(let x=l;x<=r;x++){const t=n-5+Math.round(4*Math.sqrt(Math.max(0,1-((x-m)/h)**2)));for(let y=t;y<n;y++)p[(y*B+x)*4+3]=0;const q=((t-1)*B+x)*4;if(p[q+3]){p[q]=8;p[q+1]=6;p[q+2]=16;}}
+  g.putImageData(d,0,0);const dunkel=neu(),e=dunkel.getContext('2d');e.drawImage(voll,0,0);e.globalCompositeOperation='source-atop';e.fillStyle='rgba(10,6,26,.74)';e.fillRect(0,0,B,H);
+  const weiss=neu(),f=weiss.getContext('2d');f.drawImage(voll,0,0);f.globalCompositeOperation='source-atop';f.fillStyle='#fff';f.fillRect(0,0,B,H);
+  const fuss=neu(),u=fuss.getContext('2d');u.fillStyle='rgba(6,4,14,.8)';for(let y=-4;y<=4;y++){const b=Math.round((h+4)*Math.sqrt(1-(y/4.5)**2));u.fillRect(Math.round(m-b),n-4+y,b*2,1);}
+  const split=neu(),v=split.getContext('2d');for(let i=0;i<7;i++){const a=.35+i*.41,x=Math.round(m+Math.cos(a)*(h+2)),y=n-4+Math.round(Math.sin(a)*4),s=2+i%2;v.fillStyle='#080610';v.fillRect(x-1,y-s,s+2,s+1);v.fillStyle=C[i%3?0:1];v.fillRect(x,y-s+1,s,s-1);}
+  KBILD.set(k,o={voll,dunkel,weiss,fuss,split,n,m:Math.round(m),B,H});return o;}
+function kristall(q,x,y,z,nr,C,licht=1,hoch=1){const im=tonBild('kristall',C[0],C[1]);if(!im)return;q.imageSmoothingEnabled=false;if(nr>1){const w=im.width/3,h=im.height;q.drawImage(im,nr*w,0,w,h,Math.round(x)-w/2*z,Math.round(y)+(4-h)*z,w*z,h*z);return;}
+  const o=kristallBild(im,C,nr,hoch),X=Math.round(x)-o.m*z,Y=Math.round(y)+(4-o.n)*z,mal=(b,a,h)=>{if(h>0)q.drawImage(b,0,a,o.B,h,X,Y+a*z,o.B*z,h*z);},a=Math.round(o.n*(1-Math.max(0,Math.min(1,licht))));
+  mal(o.fuss,0,o.H);mal(o.dunkel,0,a);mal(o.voll,a,o.H-a);if(a>0&&a<o.n)mal(o.weiss,a,2);mal(o.split,0,o.H);}
 // Wesen der Fraktionen und der Secrets (fx/w_*.png, gemalt): Sie erscheinen ab 5 Sternen hinter dem Helden. Nie gedreht oder verzerrt, alle im Raster der Figuren
 const WB={},WN={fleder:3,schwert:7};
 for(const n of['phoenix','phoenix2','fleder','welle','ranke','schwert','maul','mond','schwinge'])window.bild('fx/w_'+n+'.png').then(im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.scale(-1,1);x.drawImage(im,-im.width,0);WB[n]={im,sp:c};}).catch(()=>{});
@@ -110,9 +123,9 @@ const Ritual=(()=>{
     // Ab Legendär erscheint das Wesen des besten Helden: Phönix, Wellen, Ranken, Fledermäuse, Lichtschwerter oder das eigene Wesen eines Secrets
     const top=L.reduce((a,x)=>x.r>a.r?x:a),wer=top.r>3?top.id:HERO[top.id].f,ud=s<3?-1:t-AUF[3];if(ud>=0){schein(b,X,B-84,90*weich(ud/.45),C[1],1.1);wesen(b,wer,X,B-4,ud,false,1,84);if(ud>.35&&!hall.bru){hall.bru=1;Klang.play('ulti_'+HERO[top.id].f,{v:.6});Klang.play('tod_boss',{v:.5});ruck=Math.max(ruck,8);ring(X,B-60,W*.8,C[1],{l:.5,w:4});ring(X,B-60,W*.5,'#fff',{l:.35,w:2});}}
     podestG(b,tor,X,B,uhr*(1+s*.5),wach?[C[0],C[0],C[1],'#ffffff']:F,kr);element(b,ef,X,B,uhr*(1+s*.35),false,{n:34,r:R*1.1,h:150});strom(false);
-    // Der Beschwörungskristall wächst aus dem Podest. Mit jeder Stufe zerspringt er und steht in der nächsten Farbe wieder da, ab Episch wachsen kleine Kristalle daneben
+    // Der Beschwörungskristall steckt in voller Größe im Podest und füllt sich mit Licht, nichts wächst. Mit jeder Stufe zerspringt er und steht in der nächsten Farbe wieder da, ab Episch stehen kleine Kristalle daneben
     const seit=uhr-(hall.neu??-9),dann=s<best?(s?AUF[s+1]:ZUEND)-t:E-t,riss=dann<.42?1:0,KC=wach?C:[F[1],F[2]],wk=weich((t-.45)/.75)*(wach?1:.62),zi=riss?(Math.floor(uhr*30)%2?1:-1):0,pu=.75+.15*Math.sin(uhr*(5+s*2));
-    if(wk>0){for(const[m,x,y,h]of[[2,-25,3,.62],[2,25,4,.55],[3,-43,7,.42],[3,43,6,.46]])if(s>=m)kristall(b,X+x,B+y,1,riss,KC,weich((t-AUF[m]-.05)/.25),h);
+    {for(const[m,x,y,h]of[[2,-25,3,.62],[2,25,4,.55],[3,-43,7,.42],[3,43,6,.46]])if(s>=m)kristall(b,X+x,B+y,1,riss,KC,weich((t-AUF[m]-.05)/.25),h);
       if(seit<.13)kristall(b,X,B+5,1,2,STUFE[Math.max(1,s-1)]);kristall(b,X+zi,B+5,1,riss,KC,wk*(seit<.2?weich(seit/.2):1));schein(b,X,Y,(26+s*9)*pu+sog*70,C[1],.9+s*.2);}
     // Bei mehreren Helden schwebt für jeden ein Licht im Bogen über dem Kristall und stürzt am Ende hinein
     if(viele)for(let i=0;i<L.length;i++){const u=weich((t-.5-i*.06)/.5),a=Math.PI*(1.06+.88*(L.length>1?i/(L.length-1):.5)),r=(W*.36)*u*(1-weich(sog*1.5)),x=X+Math.cos(a)*r,y=Y+6+Math.sin(a)*r*1.05+Math.round(Math.sin(uhr*2+i));if(u>0)kugeln(x,y,2.4,['#fff',C[1],C[0]]);}
@@ -223,7 +236,7 @@ const Ritual=(()=>{
     putSchatten(g,x.id,'idle',0,X,B,0,z);const an2=ult?'ult':'idle',fr=ult?uu:(uhr*.5)%1,weiss=t<land?0:1-weich((t-land-.1)/.35);if(t>=land)putFig(g,x.id,an2,fr,X,B,0,0,z);
     // Der Kristall auf der Plattform bekommt Risse, zerspringt und gibt den Helden frei
     if(weiss>0){g.globalAlpha=weiss;putFig(g,x.id,an2,fr,X,B,0,1,z);g.globalAlpha=1;}
-    g.setTransform(K,0,0,K,0,0);if(t<land){const n=t>land*.4?1:0;kristall(g,X+(n?(Math.floor(uhr*34)%2?1:-1)*(t>land*.75?2:1):0),B+4,2,n,KC,L.length>1?1:.4+.6*weich(t/.2));}else if(t<land+.26)kristall(g,X,B+4,2,2,KC);
+    g.setTransform(K,0,0,K,0,0);if(t<land){const n=t>land*.4?1:0;kristall(g,X+(n?(Math.floor(uhr*34)%2?1:-1)*(t>land*.75?2:1):0),B+4,2,n,KC,1);}else if(t<land+.26)kristall(g,X,B+4,2,2,KC);
     if(leg)wesen(g,wer,X,B-6,uw,true,2,W/2);if(t>land)element(g,d.f,X,B,uhr,true,{n:30,r:R*1.05,h:190,tempo:1.1});
     // Einschlag wie im Manga: für einen Wimpernschlag kehren sich alle Farben um
     if(leg&&!OPT.wenig&&t>=land&&t<land+.07){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W*K,H*K);g.globalCompositeOperation='source-over';g.setTransform(K,0,0,K,0,0);}

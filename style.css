@@ -322,3 +322,5 @@ textarea,input{-webkit-user-select:text;user-select:text}
 /* Bilder in Kästen immer genau mittig, auch wenn sie größer als die Innenfläche sind */
 .item>img.s{position:absolute!important;inset:-30px;margin:auto}
 @media(max-width:379px){.leiste .btn.sm{font-size:14px;letter-spacing:0;padding-left:0;padding-right:0}.leiste .btn.sm .ic{margin-left:-2px;margin-right:-1px;flex:none}}
+/* Dritte Liste vom 27.12.2026: leerer Fusionsplatz als Schattenkarte */
+.mini.frage .frz{position:absolute;left:0;right:0;top:24px;text-align:center;font-size:40px;line-height:1;color:#fff;text-shadow:var(--o);z-index:1}
