@@ -5,7 +5,7 @@ const OPT={fps:60,wenig:false,scharf:4}; // scharf = höchste Auflösung des Kam
 // So liegen alle Bilder gleich weit auseinander: 60 Hz -> 60, 90 Hz -> 90, 120 Hz -> 60, 144 Hz -> 72 Bilder je Sekunde (bei „30 FPS“ entsprechend weniger).
 const takt=()=>{let alt=0,c=0,n=1,D=[];return t=>{const d=t-alt;alt=t;if(d>2&&d<400){D.push(d);if(D.length>=16){D.sort((a,b)=>a-b);n=Math.max(1,Math.floor(1000/D[8]/OPT.fps+.12));D=[];}}if(++c<n&&d<24)return false;c=0;return true;};}; // Kommt ein Bild ohnehin spät (ab 24 ms), wird nie noch eines ausgelassen
 const cache={},urls={},SHEET={},FIG={};let SYMIMG=null;
-const SYM=["gold","essenz","kristall","schluessel","waffe","helm","ruestung","ring","schild","kampf","bogen","herz","helden","portal","dungeon","amboss","truhe","stern","sternleer","sternbunt","glut","flut","wurzel","grab","licht","ton","tonaus","schloss","zahnrad","filter","aufgabe","kalender","rolle_alle","rolle_glut","rolle_flut","rolle_wurzel","rolle_grab","rolle_licht"]; // bild/symbole.png: 24 x 24 je Zeichen, 1 Bildpunkt = 1 Figurenpixel
+const SYM=["gold","essenz","kristall","schluessel","waffe","helm","ruestung","ring","schild","kampf","bogen","herz","helden","portal","dungeon","amboss","truhe","stern","sternleer","sternbunt","glut","flut","wurzel","grab","licht","ton","tonaus","schloss","zahnrad","filter","aufgabe","kalender","rolle_alle","rolle_glut","rolle_flut","rolle_wurzel","rolle_grab","rolle_licht","buch"]; // bild/symbole.png: 24 x 24 je Zeichen, 1 Bildpunkt = 1 Figurenpixel
 async function bild(src){const im=new Image();try{im.src=URL.createObjectURL(await(await fetch(src)).blob());}catch(e){im.src=src;}await im.decode().catch(()=>new Promise(r=>{im.onload=im.onerror=r;}));return im;}
 const FX={};
 async function loadBase(){const[m,c,e]=await Promise.all([fetch('figur/figuren.json').then(r=>r.json()),bild('bild/symbole.png'),fetch('fx/effekte.json').then(r=>r.json())]);
@@ -29,7 +29,7 @@ function rohbild(id,b,fr){const s=SHEET[id],st=fr&&fr[0]==='i'?+fr.slice(1):-1;i
   if(b&&f){const hx=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16));if(b===5){const d=g.getImageData(0,0,c.width,c.height),a=d.data,R=EWIG[f].map(hx),W=c.width,H=c.height,al=new Uint8Array(W*H);
       for(let i=0;i<W*H;i++){const o=i*4;if(a[o+3]<128)continue;al[i]=1;const L=(a[o]*.3+a[o+1]*.59+a[o+2]*.11)/255;if(L<.06)continue;const mx=Math.max(a[o],a[o+1],a[o+2]),sat=(mx-Math.min(a[o],a[o+1],a[o+2]))/mx,q=Math.min(2.999,Math.pow(L,.85)*3.2),n=q|0,t=q-n,m=.42+.34*(1-sat)*(L<.75?1:.4);for(let j=0;j<3;j++)a[o+j]=a[o+j]*(1-m)+(R[n][j]*(1-t)+R[n+1][j]*t)*m;}
       const[h1,h2]=LICHT[f].map(hx);for(const[C,ring]of[[h1,1],[h2,2]]){const neu=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(al[i])continue;if((x&&al[i-1]===ring)||(x<W-1&&al[i+1]===ring)||(y&&al[i-W]===ring)||(y<H-1&&al[i+W]===ring))neu.push(i);}for(const i of neu){al[i]=ring+1;const o=i*4;a[o]=C[0];a[o+1]=C[1];a[o+2]=C[2];a[o+3]=ring===1?255:120;}}g.putImageData(d,0,0);}
-    if((!fr||st>=0&&st!==12&&st!==13)&&F.au){const[h,m]=LICHT[f];for(const[x,y0]of F.au){const y=y0+(st>=0&&Math.cos(st*.3927-.9*(F.ay-y0)/(F.ay-F.y))<0?1:0);g.fillStyle=m;g.globalAlpha=.55;g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);g.globalAlpha=1;g.fillStyle=h;g.fillRect(x,y,1,1);}}}
+    if((!fr||st>=0&&st<6)&&F.au){const[h,m]=LICHT[f];for(const[x,y0]of F.au){const y=y0+(st>=0&&!F.s?SINK[st]:0);g.fillStyle=m;g.globalAlpha=.55;g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);g.globalAlpha=1;g.fillStyle=h;g.fillRect(x,y,1,1);}}}
   roh.set(k,c);return c;}
 /* Bewegung wie in alten Rollenspielen (27.12.2026, Liste mit 16 Wünschen): nur gemalte Einzelbilder, jedes steht einen Moment, nichts wird verformt oder überblendet.
    Je Bild: [ab wann 0..1, Name, vor, hoch], vor und hoch in ganzen Figurenpixeln. Fehlt ein Bild, nimmt ERSATZ das nächstbeste. */
@@ -39,14 +39,14 @@ const BILDER={
   hit:[[0,'treff',-4,0],[.3,'treff',-3,0],[.6,'treff',-1,0],[.8,'steh',0,0]],
   die:[[0,'treff',-3,1],[.14,'treff',-6,3],[.28,'treff',-8,1],[.4,'treff',-9,0]]};
 const ERSATZ={z1:['aus'],aus:['z1'],z2:['hieb'],hieb:['aus'],z3:['hieb'],ulti:['hieb','aus'],treff:[],l2:['l1'],l3:['l1']};
-const ATEM=[0,3,6,8,10,14]; // sechs der 16 Standbilder, bei jedem dritten Atemzug fallen die Augen zu (Bild 12)
+const SINK=[0,1,2,2,1,0,2,1]; // Standbilder aus stand.py: so tief sinkt der Körper, 6 und 7 mit geschlossenen Augen
 function bildplan(an,t,F,ph=t){const p=F.p||{},da=n=>n==='steh'||p[n]?n:(ERSATZ[n]||[]).find(k=>p[k])||'steh',B=F.boss?.6:1,nr=((Math.floor(ph*6)%6)+6)%6,s=F.s?[3,4,5,5,4,3][nr]:0;t=Math.max(0,t);
   if(an==='run'){const q=Math.floor((t%1)*4)&3;return p.l1?[da(['l1','l3','l2','l3'][q]),0,s+(q&1)]:['steh',0,s+[0,2,3,1][q]];}
   const L=BILDER[an];if(L){let r=L[0];for(const e of L)if(t>=e[0])r=e;return[da(r[1]),Math.round(r[2]*B),s+Math.round(r[3]*B)];}
-  return[Math.floor(uhr/1.8)%3===2&&nr===4?'i12':'i'+ATEM[nr],0,s];}
+  return[Math.floor(uhr/1.8)%3===2&&nr===3?'i6':'i'+nr,0,s];}
 // Fertiges Bild in Originalgröße (vergrößert wird erst beim Zeichnen). weg = 0..7: so weit ist die Figur schon in Pixel zerfallen
 const fertig=new Map();
-function fassung(id,n,white,b=0,weg=0){if(n==='steh')n=null;if(n&&n[0]==='i'){const st=SHEET[id].st;/* Secrets haben 8 Standbilder, alle anderen 16 */if(!st)n=null;else if(st.height<320)n='i'+(n.slice(1)>>1);}if(!white&&!weg)return rohbild(id,b,n);const k=id+b+(n||'')+(white?'w':'')+weg;let c=fertig.get(k);if(c){fertig.delete(k);fertig.set(k,c);return c;}
+function fassung(id,n,white,b=0,weg=0){if(n==='steh')n=null;if(n&&n[0]==='i'){if(!SHEET[id].st)n=null;}if(!white&&!weg)return rohbild(id,b,n);const k=id+b+(n||'')+(white?'w':'')+weg;let c=fertig.get(k);if(c){fertig.delete(k);fertig.set(k,c);return c;}
   const im=rohbild(id,b,n);c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
   if(white){g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';}
   if(weg)for(let y=0;y<im.height;y++)for(let x=0;x<im.width;x++){const z=Math.sin(x*12.99+y*78.23)*43758.5;if(z-Math.floor(z)<weg/8+(y/im.height-.5)*-.3)g.clearRect(x,y,1,1);}
