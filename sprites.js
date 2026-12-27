@@ -1,8 +1,9 @@
 // Bilder laden und zeichnen: Figuren (fig/), Gegenstände und Symbole (bild/), dazu die zehn Schauplätze.
 // Grafik: fps = 30 oder 60, wenig = Effekte reduziert (beides in den Einstellungen)
 const OPT={fps:60,wenig:false};
-// Taktgeber: jede Schleife fragt hier, ob das nächste Bild schon dran ist
-const takt=()=>{let l=-1e9;return t=>{const d=1000/OPT.fps;if(t-l<d-2)return false;l=t-l>d*3?t:t-((t-l)%d>d-2?0:(t-l)%d);return true;};};
+// Taktgeber: jede Schleife fragt hier, ob das nächste Bild schon dran ist. Er misst, wie schnell der Bildschirm ist, und nimmt jedes n-te Bild.
+// So liegen alle Bilder gleich weit auseinander: 60 Hz -> 60, 90 Hz -> 90, 120 Hz -> 60, 144 Hz -> 72 Bilder je Sekunde (bei „30 FPS“ entsprechend weniger).
+const takt=()=>{let alt=0,c=0,n=1,D=[];return t=>{const d=t-alt;alt=t;if(d>2&&d<60){D.push(d);if(D.length>=20){D.sort((a,b)=>a-b);n=Math.max(1,Math.floor(1000/D[10]/OPT.fps+.12));D=[];}}if(++c<n)return false;c=0;return true;};};
 const cache={},urls={},SHEET={},FIG={};let SYMIMG=null,FLUSS={};
 const SYM=["gold","essenz","kristall","schluessel","waffe","helm","ruestung","ring","schild","kampf","bogen","herz","helden","portal","dungeon","amboss","truhe","stern","sternleer","sternbunt","glut","flut","wurzel","grab","licht","ton","tonaus","schloss","zahnrad"];
 async function bild(src){const im=new Image();try{im.src=URL.createObjectURL(await(await fetch(src)).blob());}catch(e){im.src=src;}await im.decode().catch(()=>new Promise(r=>{im.onload=im.onerror=r;}));return im;}
@@ -24,7 +25,7 @@ const EWIG={glut:['#1c0414','#8a0c44','#ff4a5a','#ffe0b0'],flut:['#040c30','#0c4
 // Rohbild einer Haltung im Originalraster, mit leuchtenden Augen oder ewigem Aussehen
 const roh=new Map();
 function rohbild(id,b,fr){const s=SHEET[id],st=fr&&fr[0]==='i'?+fr.slice(1):-1;if(st>=0&&!s.st)fr=null;if(!b&&!fr)return s.im;const k=id+b+(fr||''),da=roh.get(k);if(da)return da;const F=FIG[id],c=document.createElement('canvas');c.width=fr&&st<0?128:F.w;c.height=fr&&st<0?128:F.h;const g=c.getContext('2d',{willReadFrequently:true});
-  if(fr&&st>=0)g.drawImage(s.st,st%8*96,128+(st>>3)*96,96,96,0,0,96,96);else if(fr)g.drawImage(s.po,F.p[fr][0]*128,0,128,128,0,0,128,128);else g.drawImage(s.im,0,0);const f=HERO[id]?.r>3?'sec':HERO[id]?.f;
+  if(fr&&st>=0)g.drawImage(s.st,st%8*96,128+(st>>3)*96,96,96,0,0,96,96);else if(fr)g.drawImage(s.po,F.p[fr][0]*128,0,128,128,0,0,128,128);else g.drawImage(s.im,0,0);const f=HERO[id]?.f;
   if(b&&f){const hx=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16));if(b===5){const d=g.getImageData(0,0,c.width,c.height),a=d.data,R=EWIG[f].map(hx),W=c.width,H=c.height,al=new Uint8Array(W*H);
       for(let i=0;i<W*H;i++){const o=i*4;if(a[o+3]<128)continue;al[i]=1;const L=(a[o]*.3+a[o+1]*.59+a[o+2]*.11)/255;if(L<.06)continue;const mx=Math.max(a[o],a[o+1],a[o+2]),sat=(mx-Math.min(a[o],a[o+1],a[o+2]))/mx,q=Math.min(2.999,Math.pow(L,.85)*3.2),n=q|0,t=q-n,m=.42+.34*(1-sat)*(L<.75?1:.4);for(let j=0;j<3;j++)a[o+j]=a[o+j]*(1-m)+(R[n][j]*(1-t)+R[n+1][j]*t)*m;}
       const[h1,h2]=LICHT[f].map(hx);for(const[C,ring]of[[h1,1],[h2,2]]){const neu=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(al[i])continue;if((x&&al[i-1]===ring)||(x<W-1&&al[i+1]===ring)||(y&&al[i-W]===ring)||(y<H-1&&al[i+W]===ring))neu.push(i);}for(const i of neu){al[i]=ring+1;const o=i*4;a[o]=C[0];a[o+1]=C[1];a[o+2]=C[2];a[o+3]=ring===1?255:120;}}g.putImageData(d,0,0);}
@@ -32,12 +33,20 @@ function rohbild(id,b,fr){const s=SHEET[id],st=fr&&fr[0]==='i'?+fr.slice(1):-1;i
   roh.set(k,c);return c;}
 /* Gleitende Bewegung: zwischen zwei Posen A und B zieht ein weiches Verschiebungsfeld (figur/fluss.json, gebaut mit werkzeuge/fluss.py)
    erst A zu B hin, ab der Mitte B von A her. Gezeigt wird immer genau ein scharfes Bild, nichts wird überblendet. */
-const FS=12; // Schritte je Übergang
-function gleitplan(an,t,F){const p=F.p||{},h=(...L)=>L.find(n=>p[n])||'steh',von=(a,b,t0,t1,s0=0,s1=1)=>[a,b,s0+(s1-s0)*weich((t-t0)/(t1-t0))];
+const FS=12; // Schritte je Übergang, nur noch für putFigAlt
+const rein=t=>{t=Math.max(0,Math.min(1,t));return t*t*t;},raus=t=>1-rein(1-t);
+// Welche zwei Posen, und wie weit dazwischen? Werte unter 0 und über 1 holen aus und schwingen nach. Die Übergänge greifen ohne Halt ineinander.
+function gleitplan(an,t,F){const p=F.p||{},h=(...L)=>L.find(n=>p[n])||'steh';
   if(an==='run'&&p.l1){const R=p.l3?['l1','l3','l2','l3']:['l1',h('l2','l1')],q=((t%1)+1)%1*R.length,i=q|0;return[R[i],R[(i+1)%R.length],q-i];}
-  if(an==='atk'){const a=h('aus'),b=h('hieb','aus');return t<.3?von('steh',a,0,.3,0,1.06):t<.43?von('steh',a,.3,.43,1.06,1.16):t<.5?von(a,b,.43,.5,-.08,1.12):t<.7?von(a,b,.5,.7,1.12,1):von(b,'steh',.7,1);}
-  if(an==='ult'){const a=h('aus'),b=h('ulti','hieb');return t<.26?von('steh',a,0,.26,0,1.06):t<.45?von('steh',a,.26,.45,1.06,1.16):t<.54?von(a,b,.45,.54,-.08,1.12):t<.8?von(a,b,.54,.8,1.12,1):von(b,'steh',.8,1);}
-  if(an==='hit'||an==='die'){const a=h('treff');return t<.18?von('steh',a,0,.18):an==='die'||t<.55?[a,a,1]:von(a,'steh',.55,1);}
+  if(an.startsWith('land:'))return[an.slice(5),'steh',weich(t)];
+  // Ausholen bis A, Schlag bis .5, nachschwingen, zurück. Zwischenbilder z1 (halb ausgeholt), z2 (Mitte des Schlags) und z3 (Waffe sinkt) nur, wenn es sie gibt
+  if(an==='atk'||an==='ult'){const ult=an==='ult',a=h('aus'),b=ult?h('ulti','hieb'):h('hieb','aus'),A=ult?.4:.34,z3=p.z3&&b==='hieb';
+    if(t<A){const q=t/A;if(!p.z1)return['steh',a,raus(q/.8)+.13*weich((q-.55)/.45)];return q<.36?['steh','z1',(q/.36)**1.35]:['z1',a,1-(1-Math.min(1,(q-.36)/.6))**1.7+.16*weich((q-.6)/.4)];}
+    if(t<.5){const q=(t-A)/(.5-A);if(!p.z2||b!=='hieb')return[a,b,-.13*(1-weich(q*3))+1.0*(q*q*(1.6-.6*q))];return q<.52?[a,'z2',-.16*(1-weich(q*5))+(q/.52)**1.8]:['z2',b,((q-.52)/.48)**.85];}
+    if(t<.68){const q=(t-.5)/.18,n=.17*Math.sin(q*3.1416)*(1-q*.35);return z3?[b,'z3',-n]:[a,b,1+n];}
+    if(!z3)return[b,'steh',weich((t-.68)/.32)];
+    return t<.83?[b,'z3',((t-.68)/.15)**1.4]:['z3','steh',1-(1-(t-.83)/.17)**1.7];}
+  if(an==='hit'||an==='die'){const a=h('treff');return t<.25?['steh',a,raus(t/.25)]:an==='die'?['steh',a,1+.12*weich((t-.25)/.5)]:t<.45?['steh',a,1]:[a,'steh',weich((t-.45)/.55)];}
   return null;}
 const haltungsbild=t=>'i'+(((Math.floor(t*16)%16)+16)%16);
 // Eine Pose als 128 x 128 Punkte; 'steh' ist die Grundfigur
@@ -56,17 +65,19 @@ function fassung(id,plan,white,b=0,weg=0){const n=plan[1]?Math.round(plan[2]*FS)
   else c=plan[1]?gleitbild(id,b,plan[0],plan[1],n):rohbild(id,b,plan[0]);
   fertig.set(k,c);if(fertig.size>700)fertig.delete(fertig.keys().next().value);return c;}
 const weich=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},rampe=(t,P)=>{for(let i=1;i<P.length;i++)if(t<=P[i][0]){const[a,x]=P[i-1],[b,y]=P[i];return x+(y-x)*weich((t-a)/(b-a));}return P[P.length-1][1];};
-// Weg der ganzen Figur in ihren eigenen Pixeln: vor = nach vorn, auf = in die Höhe. Kommazahlen sind erlaubt, gerundet wird erst auf Bildschirmpunkte
-function pose(an,t,F){const R=(...P)=>rampe(t,P),B=F.boss?.5:1,s=F.s?3+1.6*Math.sin(t*6.2832):0;
-  if(an==='run')return{vor:0,auf:s+1-Math.cos(t*12.566)};
-  if(an==='atk')return{vor:R([0,0],[.32,-4],[.43,-5],[.5,9],[.72,7],[1,0])*B,auf:F.s?3:0};
-  if(an==='ult')return{vor:R([0,0],[.44,-3],[.54,8],[.8,6],[1,0])*B,auf:(F.s?3:0)+R([0,0],[.18,0],[.42,14],[.53,0],[1,0])*B};
-  if(an==='hit')return{vor:R([0,0],[.2,-5],[1,0])*B,auf:F.s?3:0};
-  if(an==='die')return{vor:-9*weich(t*1.6)*B,auf:7*Math.sin(Math.min(1,t*1.8)*Math.PI),weg:Math.max(0,Math.min(7,Math.floor((t-.3)*11.5)))};
-  return{vor:0,auf:s};}
+// Weg der ganzen Figur in ihren eigenen Pixeln: vor = nach vorn, auf = in die Höhe, nei = Neigung nach vorn, str = Streckung, weg = 0..7 zerfallen
+function pose(an,t,F,ph=t){const R=(...P)=>rampe(t,P),B=F.boss?.5:1,s=F.s?3+1.6*Math.sin(ph*6.2832):0,w=Math.sin(ph*6.2832);
+  if(an==='run')return{vor:0,auf:s+1.6*Math.abs(Math.sin(t*6.2832)),nei:.07*B,str:1+.018*Math.sin(t*12.566)};
+  if(an==='atk')return{vor:R([0,0],[.3,-4],[.38,-5],[.5,8],[.62,10],[1,0])*B,auf:s,nei:R([0,0],[.3,-.09],[.37,-.1],[.5,.13],[.62,.1],[.82,-.015],[1,0])*B,str:R([0,1],[.3,.955],[.38,.95],[.48,1.05],[.6,.97],[.8,1.01],[1,1])};
+  if(an==='ult')return{vor:R([0,0],[.4,-3],[.52,8],[.7,8],[1,0])*B,auf:s+R([0,0],[.14,0],[.4,15],[.5,2],[.55,0],[1,0])*B,nei:R([0,0],[.34,-.1],[.5,.14],[.66,.08],[.85,-.015],[1,0])*B,str:R([0,1],[.12,.92],[.3,1.06],[.46,1.05],[.55,.92],[.7,1.02],[1,1])};
+  if(an==='hit')return{vor:R([0,0],[.25,-5],[1,0])*B,auf:s,nei:R([0,0],[.25,-.13],[.6,.03],[1,0])*B,str:R([0,1],[.2,.95],[.5,1.02],[1,1])};
+  if(an==='die')return{vor:-10*weich(t*1.4)*B,auf:7*Math.sin(Math.min(1,t*1.8)*Math.PI),nei:-.42*weich(t*1.2)*B,weg:Math.max(0,Math.min(7.4,(t-.28)*11))};
+  return{vor:0,auf:s,nei:.012*Math.sin(ph*6.2832+.8)*B,str:1+.008*w};}
 // Figur mit dem Standpunkt auf (x,y) in Einheiten von g; t = Fortschritt der Bewegung. z*U*Maßstab wird auf ganze Bildschirmpixel gerundet
-function putFig(g,wer,an,t,x,y,links,white,z=1){const id=bildId(wer),b=id.endsWith('_e')?0:blick(wer),F=FIG[id],s=SHEET[id];if(!F||!s||!s.im)return;let plan=s.po?gleitplan(an,t,F):null;if(!plan)plan=[haltungsbild(an==='idle'?t:0)];
-  const T=g.getTransform(),q=ganz(z*U*F.z*Math.abs(T.a||1)),flip=!!links!==!!F.li,P=pose(an,t,F),gr=plan[1]?1:0,c=fassung(id,plan,white,b,P.weg||0),d=links?-1:1,w=c.width,ax=F.ax+gr*16;
+// zelle = schon gemaltes Bild aus Puppe.zelle (Kampf), ph = Takt des Atmens 0..1
+function putFig(g,wer,an,t,x,y,links,white,z=1,ph,zelle){if(zelle)return Puppe.kopie(g,zelle);if(Puppe.an&&Puppe.sofort(g,wer,an,t,x,y,links?1:0,white,z,ph))return;putFigAlt(g,wer,an,t,x,y,links,white,z);}
+function putFigAlt(g,wer,an,t,x,y,links,white,z=1){const id=bildId(wer),b=id.endsWith('_e')?0:blick(wer),F=FIG[id],s=SHEET[id];if(!F||!s||!s.im)return;let plan=s.po?gleitplan(an,t,F):null;if(!plan)plan=[haltungsbild(an==='idle'?t:0)];
+  const T=g.getTransform(),q=ganz(z*U*F.z*Math.abs(T.a||1)),flip=!!links!==!!F.li,P=pose(an,t,F),gr=plan[1]?1:0,c=fassung(id,plan,white,b,Math.floor(P.weg||0)),d=links?-1:1,w=c.width,ax=F.ax+gr*16;
   const X=Math.round(T.a*x+T.e+d*P.vor*q)-(flip?w-ax:ax)*q,Y=Math.round(T.d*y+T.f-P.auf*q)-(F.ay+gr*26)*q;
   g.save();g.setTransform(flip?-q:q,0,0,q,flip?X+w*q:X,Y);g.imageSmoothingEnabled=false;g.drawImage(c,0,0);g.restore();}
 // Schatten am Boden: eine Ellipse aus ganzen Figurenpixeln
@@ -79,6 +90,6 @@ function putFx(g,n,f,t,x,y,flip,z=1){const E=FX[n],sec=f==='sec';if(!E||!E.im||!
 const aus=(im,x,y,w,h,W=w,H=h,dx=0,dy=0)=>{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,x,y,w,h,dx,dy,w,h);return c.toDataURL();};
 // Ganze Figur, Porträt, Symbol, Ausrüstung
 const spriteURL=id=>'figur/'+id+'.png',kopfURL=id=>'kopf/'+id+'.png',PLATZ={stern:'ui/stern.png',waffe:'ui/k_waffe.png',helm:'ui/k_helm.png',ruestung:'ui/k_ruestung.png',ring:'ui/k_ring.png'};
-const iconURL=n=>PLATZ[n]||urls['i'+n]||(urls['i'+n]=aus(SYMIMG,SYM.indexOf(n)*24,0,24,24));
+const iconURL=n=>PLATZ[n]||urls['i'+n]||(urls['i'+n]=aus(SYMIMG,SYM.indexOf(n)*72,0,72,72));
 const itemURL=i=>'gear/'+i.slot+'_'+i.set+'.png';
-const icon=n=>{if(cache[n])return cache[n];const c=document.createElement('canvas');c.width=c.height=12;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.drawImage(SYMIMG,SYM.indexOf(n)*24,0,24,24,0,0,12,12);return cache[n]=c;};
+const icon=n=>{if(cache[n])return cache[n];const c=document.createElement('canvas');c.width=c.height=12;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.drawImage(SYMIMG,SYM.indexOf(n)*72,0,72,72,0,0,12,12);return cache[n]=c;};

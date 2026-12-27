@@ -3,15 +3,15 @@ const now=()=>Date.now();
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const maxLv=s=>Math.max(0,...Object.values(s.heroes).map(h=>h.lv));
 const RES=['gold','essenz','kristall','schluessel'];
-const KEY_MAX=6,KEY_MS=20*60e3,FREE_MS=4*3600e3,CHEST_CAP=12*3600,PITY=40;
+const KEY_MAX=6,KEY_MS=20*60e3,FREE_MS=4*3600e3,CHEST_CAP=12*3600,PITY=100;
 const RATE={3:.05,2:.23,1:.72};
 
 function newState(){
   return{v:1,saved:now(),gold:300,essenz:40,kristall:600,schluessel:4,keyT:now(),stage:1,farm:0,auto:true,speed:1,ton:true,volM:.65,volS:.8,fps:60,wenig:false,
     heroes:{},team:[null,null,null,null,null],index:{},nextHero:1,jagd:null,platz:PLATZ0,tut:0,
     items:[],nextItem:1,pity:0,freeT:0,chestT:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
-    rolle:{alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},fokusG:false,wunsch:{},wahlS:0,turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
-    tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},rotOff:0,
+    rolle:{alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
+    tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
     n:{truhe:0,lvl:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{}};
 }
 /* ---------- Heldeninventar: jeder beschworene Held ist ein eigenes Exemplar mit eigener Kennung, z. B. brandt~7 ---------- */
@@ -25,7 +25,7 @@ const stapelbar=(s,u,on)=>{const h=s.heroes[u];return HERO[hid(u)].r===1&&h.lv==
 function belegt(s){const on=getragen(s),k=new Set();let n=0;for(const u in s.heroes){if(stapelbar(s,u,on))k.add(hid(u));else n++;}return n+k.size;}
 function addHero(s,id){const uid=id+'~'+s.nextHero++,neu=!s.index[id];s.heroes[uid]=newHero(id);if(HERO[id].r===4)s.heroes[uid].lock=true;s.index[id]=1;return{uid,neu};}
 // Alte Spielstände: Doppelte lagen als Zähler am Helden, jetzt werden daraus einzelne Exemplare
-function altStand(s,d){if(d.tut!==undefined)return s;s.tut=99;for(const u of Object.keys(s.heroes)){const h=s.heroes[u],id=hid(u),n=addHero(s,id).uid;s.heroes[n]={id,lv:h.lv,aw:h.aw||0,tal:h.tal||[0,0,0]};delete s.heroes[u];
+function altStand(s,d){const z=Object.values(s.pityB||{});if(z.length){s.pity=Math.min(PITY-1,Math.max(s.pity||0,...z));s.pityB={};}if(d.tut!==undefined)return s;s.tut=99;for(const u of Object.keys(s.heroes)){const h=s.heroes[u],id=hid(u),n=addHero(s,id).uid;s.heroes[n]={id,lv:h.lv,aw:h.aw||0,tal:h.tal||[0,0,0]};delete s.heroes[u];
     s.team=s.team.map(x=>x===u?n:x);s.items.forEach(i=>{if(i.on===u)i.on=n;});for(let k=h.dup||0;k>0;k--)addHero(s,id);}
   s.platz=Math.min(PLATZ_MAX,Math.max(s.platz,Math.ceil(belegt(s)/PLATZ_PLUS)*PLATZ_PLUS));return s;}
 const kosten=lv=>{const r={gold:0,essenz:0};for(let l=1;l<lv;l++){r.gold+=costGold(l);r.essenz+=costEss(l);}return r;};
@@ -140,20 +140,17 @@ function titanReward(s,dmg){let t=0;while(dmg>=titanStep(t))t++;const neu=Math.m
 
 /* ---------- Beschwören ---------- */
 const SECRET=.0002; // Chance je Secret und Beschwörung, ohne Garantie. Steht im Portal und im Index.
-// Banner b: 'fokus' (wechselnder Held), 'normal' (alle Helden, Wunschliste) oder eine Fraktion
-const rolleFuer=b=>FACTION[b]?b:'alle',rotNr=s=>Math.floor((now()-ROT_START)/ROT_MS)+(s.rotOff||0),fokusHeld=s=>ROTATION[((rotNr(s)%ROTATION.length)+ROTATION.length)%ROTATION.length],rotRest=()=>ROT_MS-((now()-ROT_START)%ROT_MS);
-const wunschListe=(s,r)=>Object.values(s.wunsch).flat().filter(i=>HERO[i]&&HERO[i].r===r);
-// Preis für n Beschwörungen: erst Rollen, der Rest in Kristallen
-function preis(s,b,n){const k=rolleFuer(b),r=Math.min(n,s.rolle[k]);return{k,rollen:r,kristall:(n-r)*ROLLEN[k].preis,geht:s.kristall>=(n-r)*ROLLEN[k].preis};}
-function zahle(s,b,n){const p=preis(s,b,n);if(!p.geht)return false;s.rolle[p.k]-=p.rollen;s.kristall-=p.kristall;return true;}
-const pityVon=(s,b)=>s.pityB[b]??(b==='normal'?s.pity:0);
+// Beschworen wird nur noch in den Toren der fünf Fraktionen (b). Eine Beschwörungsrolle („alle“) gilt in jedem Tor.
+const FRAKT=Object.keys(FACTION),tor=b=>FACTION[b]?b:'glut';
+const wunschListe=(s,r,f)=>(s.wunsch[f]||[]).filter(i=>HERO[i]&&HERO[i].r===r);
+// Preis für n Beschwörungen: erst Rollen der Fraktion, dann allgemeine Rollen, der Rest in Kristallen
+function preis(s,b,n){const k=tor(b),r=Math.min(n,s.rolle[k]),a=Math.min(n-r,s.rolle.alle),x=(n-r-a)*ROLLEN[k].preis;return{k,rollen:r,alle:a,kristall:x,geht:s.kristall>=x};}
+function zahle(s,b,n){const p=preis(s,b,n);if(!p.geht)return false;s.rolle[p.k]-=p.rollen;s.rolle.alle-=p.alle;s.kristall-=p.kristall;return true;}
+const pityVon=s=>s.pity; // ein Zähler für alle Tore
 const secrets=f=>Object.keys(HERO).filter(i=>HERO[i].r===4&&(!f||HERO[i].f===f));
-function pullOne(s,b='normal',min=1){const f=FACTION[b]?b:null,G=secrets(f);s.n.pull++;if(s.test?.secret||Math.random()<SECRET*G.length){if(s.test)s.test.secret=0;return neuHeld(s,pick(G.length?G:secrets()),4);}
-  let p=pityVon(s,b)+1;const x=Math.random();let r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:1;if(p>=PITY)r=3;r=Math.max(r,min);if(r===3)p=0;s.pityB[b]=p;
-  let pool=Object.keys(HERO).filter(i=>HERO[i].r===r&&(!f||HERO[i].f===f));
-  if(b==='fokus'&&r===3){const h=fokusHeld(s);if(s.fokusG||Math.random()<FOKUS){s.fokusG=false;return neuHeld(s,h,3);}s.fokusG=true;pool=pool.filter(i=>i!==h);}
-  if(b==='normal'){const w=wunschListe(s,r);if(w.length)pool=w;}
-  return neuHeld(s,pick(pool),r);}
+function pullOne(s,b,min=1){const f=tor(b),G=secrets(f);s.n.pull++;if(G.length&&(s.test?.secret||Math.random()<SECRET*G.length)){if(s.test)s.test.secret=0;return neuHeld(s,pick(G),4);}
+  const p=s.pity+1,x=Math.random();let r=x<RATE[3]?3:x<RATE[3]+RATE[2]?2:1;if(p>=PITY)r=3;r=Math.max(r,min);s.pity=r===3?0:p;
+  const w=wunschListe(s,r,f);return neuHeld(s,pick(w.length?w:Object.keys(HERO).filter(i=>HERO[i].r===r&&HERO[i].f===f)),r);}
 function neuHeld(s,id,r){const o={id,r,...addHero(s,id)};s.heroes[o.uid].neu=1;return o;}
 // Erster Held im Tutorial: immer ein epischer Angreifer, damit der Einstieg gelingt
 function pullStart(s){const id=pick(Object.keys(HERO).filter(i=>HERO[i].r===2&&(HERO[i].role==='kaempfer'||HERO[i].role==='schuetze')));s.n.pull++;return neuHeld(s,id,2);}

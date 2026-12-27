@@ -90,17 +90,15 @@ const TREE={
 /* Ausrüstung */
 const SLOT={waffe:{name:'Waffe',main:'atk'},helm:{name:'Helm',main:'hp'},ruestung:{name:'Rüstung',main:'def'},ring:{name:'Ring',main:null}};
 /* Banner, Rollen, Türme, Aufgaben, Kalender */
-const ROLLEN={alle:{name:'Beschwörungsrolle',preis:120},glut:{name:'Feuerrolle',preis:180},flut:{name:'Wasserrolle',preis:180},wurzel:{name:'Naturrolle',preis:180},grab:{name:'Schattenrolle',preis:180},licht:{name:'Lichtrolle',preis:180}};
-const ROTATION=['raikan','sereth','morwenna','thalyra','oryndel','vargoth','celestine','kaldrun','fenyra','nautharion'],ROT_MS=14*864e5,ROT_START=Date.UTC(2026,11,20,23); // alle zwei Wochen ein anderer Held im Fokus
-const FOKUS=.5,WUNSCH_MAX=3;
+const ROLLEN={alle:{name:'Beschwörungsrolle',preis:150},glut:{name:'Feuerrolle',preis:120},flut:{name:'Wasserrolle',preis:120},wurzel:{name:'Naturrolle',preis:120},grab:{name:'Schattenrolle',preis:120},licht:{name:'Lichtrolle',preis:120}};
+const WUNSCH_MAX=3;
 const TURM={alle:{name:'Turm der Ewigkeit',scene:10},glut:{name:'Turm der Flammen',scene:4},flut:{name:'Turm der Tiefe',scene:1},wurzel:{name:'Turm der Wurzeln',scene:2},grab:{name:'Turm der Toten',scene:6},licht:{name:'Turm der Sterne',scene:8}};
 const TURMVOLK={glut:[['schleim','glutmaus','fuchs','laterne'],['magmakoloss','onifuerst']],flut:[['hauer','qualle','yeti','eiswolf'],['leviathan','frostkoloss']],wurzel:[['eber','goblin','kaefer','schnapper'],['orkherr','faulmutter']],grab:[['mumie','schaedel','spinne','kgolem'],['totenrichter','kristalldrache']],licht:[['skorpi','lichtauge','rahmen','kfalter'],['skorpionkoenig','sternfall']]};
 // k = Zähler in S.n, z = Ziel, r = Belohnung (rolle: allgemeine Rollen, frolle: je eine Rolle jeder Fraktion)
 const TAGWERK=[{t:'Gewinne 10 Kämpfe',k:'win',z:10,g:'kampf',r:{kristall:30}},{t:'Beschwöre 1 Held',k:'pull',z:1,g:'portal',r:{kristall:30}},{t:'Öffne die Idle-Truhe',k:'truhe',z:1,g:'kampf',r:{gold:500,kristall:20}},{t:'Gewinne 1 Dungeon',k:'dungeon',z:1,g:'dungeon',r:{kristall:40}},{t:'Level 5-mal auf',k:'lvl',z:5,g:'helden',r:{essenz:100,kristall:20}},{t:'Kämpfe 1-mal im Turm',k:'turmk',z:1,g:'dungeon',r:{kristall:30}}];
 const WOCHENWERK=[{t:'Gewinne 100 Kämpfe',k:'win',z:100,g:'kampf',r:{rolle:2}},{t:'Beschwöre 20 Helden',k:'pull',z:20,g:'portal',r:{rolle:2}},{t:'Schaffe 10 Turm-Etagen',k:'turm',z:10,g:'dungeon',r:{rolle:2}},{t:'Gewinne 10 Dungeons',k:'dungeon',z:10,g:'dungeon',r:{rolle:1,kristall:100}},{t:'Fusioniere 1 Helden',k:'awake',z:1,g:'helden',r:{kristall:200}},{t:'Schließe 4-mal alle Tagesaufgaben ab',k:'tage',z:4,g:'kampf',r:{rolle:3}}];
 const TAGLOHN={rolle:1,kristall:50},WOCHENLOHN={rolle:3,frolle:1};
-// 28 Tage, jeder Tag bringt mindestens eine Rolle
-const KALENDER=Array.from({length:28},(_,i)=>{const d=i+1;return d===28?{rolle:10}:d===21?{rolle:5}:d===14?{frolle:2,rolle:1}:d===7?{rolle:3}:d%4===0?{rolle:1,schluessel:1}:d%3===0?{rolle:1,kristall:60}:d%5===0?{rolle:1,frolle:1}:{rolle:1};});
+const KALENDER=[{rolle:1,kristall:100},{rolle:1,schluessel:2},{frolle:1},{rolle:1,kristall:200},{rolle:2,schluessel:2},{rolle:2,kristall:200},{rolle:5,frolle:1,kristall:300}]; // sieben Tage, danach von vorn
 const SETS={
   raserei:{name:'Raserei',n:2,d:'+15 % Tempo',s:{spd:.15}},
   bollwerk:{name:'Bollwerk',n:2,d:'+20 % Leben',s:{hp:.2}},

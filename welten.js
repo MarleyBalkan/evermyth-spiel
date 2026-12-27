@@ -12,7 +12,7 @@ const HZ=[270,205,235,225,275,225,225,245,312,225,270];
 const HELL={2:(r,g,b)=>b>140&&Math.max(r,g,b)-Math.min(r,g,b)>70,3:(r,g,b)=>r>240&&g>170&&b<130,4:(r,g,b)=>r>190&&g>60&&b<90,5:(r,g,b)=>g>150&&g>r*1.5&&b<g,6:(r,g,b)=>r>200&&g>120&&b<120,7:(r,g,b)=>r>225&&g>150&&b<130,8:(r,g,b)=>r>235&&g>190&&b<140,9:(r,g,b)=>g>165&&r<170&&Math.max(r,g,b)-Math.min(r,g,b)>60,10:(r,g,b)=>r>205&&g>115&&b<120};
 const PULS={2:[1.1,.05,.32],3:[.7,.03,.14],4:[1.3,.08,.42],5:[.8,.05,.3],6:[2.1,.12,.4],7:[1.2,.06,.3],8:[.8,.03,.18],9:[.9,.04,.34],10:[2.6,.14,.36]};
 // Ausschnitt für eine Fläche von W x H Bildschirmpunkten: z = Bildschirmpunkte je Bildpunkt
-function ausschnitt(i,W,H,z){z=Math.max(z,W/SB,H/SB);const n=H/z,oy=Math.round(Math.max(0,Math.min(SB-n,HZ[i]-.4*n))),ox=Math.floor((SB-W/z)/2);return{z,ox,oy,Y:Math.round((HZ[i]-oy)*z)};}
+function ausschnitt(i,W,H,z){z=Math.max(z,W/SB,H/SB);const n=H/z,oy=Math.round(Math.max(0,Math.min(SB-n,HZ[i]-.33*n))),ox=Math.floor((SB-W/z)/2);return{z,ox,oy,Y:Math.round((HZ[i]-oy)*z)};}
 function malWelt(g,im,a){g.imageSmoothingEnabled=false;g.drawImage(im,Math.round(-a.ox*a.z),Math.round(-a.oy*a.z),Math.round(SB*a.z),Math.round(SB*a.z));}
 const leinwand=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
 // Fertige Bühne in Bildschirmgröße: Bild und Leuchtpunkte, wird nur einmal gebaut
