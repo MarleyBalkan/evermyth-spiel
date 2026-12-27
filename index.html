@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Evermyth</title>
+<meta name="claude:search" content="Evermyth ist ein Dark-Fantasy Pixel-Art Idle RPG: zehn Welten bereisen, Helden aus fünf Fraktionen beschwören, fusionieren und in Türmen kämpfen, ein Team aus fünf aufstellen, automatisch kämpfen lassen, Ausrüstung schmieden, Talentbäume füllen und Dungeons sowie Bosse besiegen. Mit Musik und Effekten. Auch: Gacha, Auto-Battler, Hero Collector, Idle Game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="handy">
+<canvas id="back" aria-hidden="true"></canvas>
+<div id="app">
+  <header id="top"></header>
+  <nav id="nav"></nav>
+  <main id="view"></main>
+</div>
+<div id="sheet" hidden></div>
+<div id="modal" hidden></div>
+<div id="ritual" hidden><canvas id="rc"></canvas><button class="btn sm grau" id="rskip">Überspringen</button></div>
+<div id="coach" hidden><div class="loch"></div><i class="zeig"></i><div class="cb" role="status"><img src="kopf/lumi.png" alt=""><div><p></p><div class="row sp"><span class="cn mut"></span><button class="mut" data-a="tutskip">Überspringen</button></div></div></div></div>
+<div id="toast" role="status"></div>
+<section id="title"><canvas id="titleart"></canvas>
+  <div class="logo"><h1 class="nur-vorlesen">Evermyth</h1><p>Fünf Fraktionen.<br>Eine ewige Legende.</p>
+  <button class="btn gold big" data-a="start" id="startbtn" disabled>Lädt …</button></div></section>
+</div>
+<script src="sprites.js"></script>
+<script src="welten.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="audio.js"></script>
+<script src="ritual.js"></script>
+<script src="ui.js"></script>
+</body></html>
