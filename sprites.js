@@ -1,9 +1,9 @@
 // Bilder laden und zeichnen: Figuren (fig/), Gegenstände und Symbole (bild/), dazu die zehn Schauplätze.
 // Grafik: fps = 30 oder 60, wenig = Effekte reduziert (beides in den Einstellungen)
-const OPT={fps:60,wenig:false};
+const OPT={fps:60,wenig:false,scharf:4}; // scharf = höchste Auflösung des Kampfes, sinkt von selbst auf langsamen Geräten (ui.js, bremse)
 // Taktgeber: jede Schleife fragt hier, ob das nächste Bild schon dran ist. Er misst, wie schnell der Bildschirm ist, und nimmt jedes n-te Bild.
 // So liegen alle Bilder gleich weit auseinander: 60 Hz -> 60, 90 Hz -> 90, 120 Hz -> 60, 144 Hz -> 72 Bilder je Sekunde (bei „30 FPS“ entsprechend weniger).
-const takt=()=>{let alt=0,c=0,n=1,D=[];return t=>{const d=t-alt;alt=t;if(d>2&&d<60){D.push(d);if(D.length>=20){D.sort((a,b)=>a-b);n=Math.max(1,Math.floor(1000/D[10]/OPT.fps+.12));D=[];}}if(++c<n)return false;c=0;return true;};};
+const takt=()=>{let alt=0,c=0,n=1,D=[];return t=>{const d=t-alt;alt=t;if(d>2&&d<400){D.push(d);if(D.length>=16){D.sort((a,b)=>a-b);n=Math.max(1,Math.floor(1000/D[8]/OPT.fps+.12));D=[];}}if(++c<n&&d<24)return false;c=0;return true;};}; // Kommt ein Bild ohnehin spät (ab 24 ms), wird nie noch eines ausgelassen
 const cache={},urls={},SHEET={},FIG={};let SYMIMG=null,FLUSS={};
 const SYM=["gold","essenz","kristall","schluessel","waffe","helm","ruestung","ring","schild","kampf","bogen","herz","helden","portal","dungeon","amboss","truhe","stern","sternleer","sternbunt","glut","flut","wurzel","grab","licht","ton","tonaus","schloss","zahnrad"];
 async function bild(src){const im=new Image();try{im.src=URL.createObjectURL(await(await fetch(src)).blob());}catch(e){im.src=src;}await im.decode().catch(()=>new Promise(r=>{im.onload=im.onerror=r;}));return im;}
@@ -74,8 +74,8 @@ function pose(an,t,F,ph=t){const R=(...P)=>rampe(t,P),B=F.boss?.5:1,s=F.s?3+1.6*
   if(an==='die')return{vor:-10*weich(t*1.4)*B,auf:7*Math.sin(Math.min(1,t*1.8)*Math.PI),nei:-.42*weich(t*1.2)*B,weg:Math.max(0,Math.min(7.4,(t-.28)*11))};
   return{vor:0,auf:s,nei:.012*Math.sin(ph*6.2832+.8)*B,str:1+.008*w};}
 // Figur mit dem Standpunkt auf (x,y) in Einheiten von g; t = Fortschritt der Bewegung. z*U*Maßstab wird auf ganze Bildschirmpixel gerundet
-// zelle = schon gemaltes Bild aus Puppe.zelle (Kampf), ph = Takt des Atmens 0..1
-function putFig(g,wer,an,t,x,y,links,white,z=1,ph,zelle){if(zelle)return Puppe.kopie(g,zelle);if(Puppe.an&&Puppe.sofort(g,wer,an,t,x,y,links?1:0,white,z,ph))return;putFigAlt(g,wer,an,t,x,y,links,white,z);}
+// ph = Takt des Atmens 0..1
+function putFig(g,wer,an,t,x,y,links,white,z=1,ph){if(Puppe.an&&Puppe.sofort(g,wer,an,t,x,y,links?1:0,white,z,ph))return;putFigAlt(g,wer,an,t,x,y,links,white,z);}
 function putFigAlt(g,wer,an,t,x,y,links,white,z=1){const id=bildId(wer),b=id.endsWith('_e')?0:blick(wer),F=FIG[id],s=SHEET[id];if(!F||!s||!s.im)return;let plan=s.po?gleitplan(an,t,F):null;if(!plan)plan=[haltungsbild(an==='idle'?t:0)];
   const T=g.getTransform(),q=ganz(z*U*F.z*Math.abs(T.a||1)),flip=!!links!==!!F.li,P=pose(an,t,F),gr=plan[1]?1:0,c=fassung(id,plan,white,b,Math.floor(P.weg||0)),d=links?-1:1,w=c.width,ax=F.ax+gr*16;
   const X=Math.round(T.a*x+T.e+d*P.vor*q)-(flip?w-ax:ax)*q,Y=Math.round(T.d*y+T.f-P.auf*q)-(F.ay+gr*26)*q;

@@ -11,7 +11,10 @@ const FARBE={glut:['#2a0812','#6e1618','#ff7a2c','#ffe08a'],flut:['#081434','#12
 // Sechs flache Töne von fast schwarz über A und B bis fast weiß
 const FT={};const ftoene=(cA,cB)=>FT[cA+cB]||(FT[cA+cB]=(()=>{const A=hexzahl(cA),B=hexzahl(cB),m=(p,q,u)=>p.map((v,i)=>v+(q[i]-v)*u|0);return Uint32Array.from([m([6,5,14],A,.08),m([8,6,20],A,.42),A,m(A,B,.55),B,m(B,[255,255,255],.72)].map(c=>(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0));})());
 // Ellipse aus Punkten, von/bis = Ausschnitt, lueck = gestrichelt
-function oval(q,x,y,rx,ry,c,w=1,von=0,bis=1,lueck=0){const n=Math.max(16,Math.ceil((rx+ry)*3.2));q.fillStyle=c;for(let i=Math.floor(n*von);i<n*bis;i++){if(lueck&&i%lueck>lueck*.6)continue;const a=i/n*6.2832;q.fillRect(Math.round(x+Math.cos(a)*rx),Math.round(y+Math.sin(a)*ry),w,w);}}
+function ovalRoh(q,x,y,rx,ry,c,w=1,von=0,bis=1,lueck=0){const n=Math.max(16,Math.ceil((rx+ry)*3.2));q.fillStyle=c;for(let i=Math.floor(n*von);i<n*bis;i++){if(lueck&&i%lueck>lueck*.6)continue;const a=i/n*6.2832;q.fillRect(Math.round(x+Math.cos(a)*rx),Math.round(y+Math.sin(a)*ry),w,w);}}
+// Gleiche Kreise werden ab dem zweiten Mal als fertiges Bild kopiert statt Punkt für Punkt gemalt
+const OV=new Map();function oval(q,x,y,rx,ry,c,w=1,von=0,bis=1,lueck=0){if(bis===1&&!von){rx=Math.round(rx);ry=Math.round(ry);}if(bis!==1||von||rx<6)return ovalRoh(q,x,y,rx,ry,c,w,von,bis,lueck);const k=rx+'_'+ry+c+w+'_'+lueck;let b=OV.get(k);if(b===undefined){if(OV.size>150)OV.clear();OV.set(k,0);return ovalRoh(q,x,y,rx,ry,c,w,von,bis,lueck);}
+  if(!b){b=document.createElement('canvas');b.width=rx*2+w+2;b.height=ry*2+w+2;ovalRoh(b.getContext('2d'),rx+1,ry+1,rx,ry,c,w,0,1,lueck);OV.set(k,b);}const s=q.imageSmoothingEnabled;q.imageSmoothingEnabled=false;q.drawImage(b,Math.round(x)-rx-1,Math.round(y)-ry-1);q.imageSmoothingEnabled=s;}
 const RUNE=['101111101001010','010111101101111','110010011010110','111010111010101','101010111010010','011100111001110']; // Zeichen im Runenkreis, je 3 x 5 Punkte
 function rune(q,i,x,y,c){q.fillStyle=c;for(let k=0;k<15;k++)if(RUNE[i%6][k]==='1')q.fillRect(Math.round(x)-1+k%3,Math.round(y)-2+(k/3|0),1,1);}
 // Runenkreis auf dem Boden: drei Ringe zünden nacheinander von innen nach außen (auf = 0 bis 1)
