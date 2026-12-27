@@ -13,7 +13,7 @@ const ROLE={
   heiler:{name:'Heiler',icon:'herz',hp:.95,atk:.95,def:.9,spd:1},
 };
 const RAR=[{name:'Gewöhnlich',c:'#a9b4bd',t:'#b4bcd0'},{name:'Selten',c:'#56b4f4',t:'#6cbcff'},{name:'Episch',c:'#c284f4',t:'#cc94ff'},{name:'Legendär',c:'#fbb92e',t:'#ffc24a'},{name:'Mythisch',c:'#ff6b5e',t:'#ff7a6c'}];// c Rahmen, t Schrift
-const HRAR=[...RAR.slice(0,4),{name:'Secret',c:'#ff5ad0',t:'#ff9ae8'}]; // Seltenheit der Helden: r 1 bis 3 = 3 bis 5 Sterne, 4 = Secret
+const HRAR=[...RAR.slice(0,4),{name:'Secret',c:'#d8d8e4',t:'#ffffff'}]; // Seltenheit der Helden: r 1 bis 3 = 3 bis 5 Sterne, 4 = Secret
 // Fähigkeiten bestehen aus Bausteinen (op). m = Vielfaches des Angriffs, t = Dauer in Sekunden.
 const HERO={
   brandt:{name:'Brandt',title:'Aschewächter',f:'glut',role:'tank',r:1,skill:'Aschewall',desc:'Zieht 4 s alle Gegner auf sich und erhält einen Schild in Höhe von 25 % Leben.',ops:[{op:'taunt',t:4},{op:'shield',to:'self',hp:.25}]},

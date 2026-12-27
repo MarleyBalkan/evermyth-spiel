@@ -17,7 +17,7 @@ body,button,input{font:400 17px/1.25 Evermyth,monospace}
 body{color:var(--ink);user-select:none;-webkit-user-select:none;letter-spacing:.02em}
 h1,h2,h3,b,.up{font-weight:400;margin:0}h1,h2,h3,.btn,.tt,#nav button,.tabs button{text-transform:uppercase;letter-spacing:.04em}.btn,#nav button,.tabs button,.tafel h2,.tafel h3,.banner h2,.logo h1{text-shadow:var(--o)}h2,h3{color:#cfc0ff}.tafel h3.au,.au,.box h2.au{color:var(--gold)}.pan h3.gu,.gu{color:var(--good)}
 h2{font-size:25px;line-height:1.05}h3{font-size:20px;line-height:1.1}p{margin:0}
-img{image-rendering:pixelated}canvas{image-rendering:auto}img[src^=kopf],img[src^=gear],img[src$='stern.png']{image-rendering:auto;object-fit:contain}img[src^=figur]{object-fit:contain}
+img{image-rendering:pixelated}canvas{image-rendering:pixelated}img[src^=kopf],img[src^=gear],img[src$='stern.png']{image-rendering:auto;object-fit:contain}img[src^=figur]{object-fit:contain}
 button{color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;letter-spacing:inherit}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 6px 3px;font-size:20px;line-height:1;white-space:nowrap;color:#fff}
@@ -131,7 +131,7 @@ label.vol{display:grid;grid-template-columns:90px 1fr 44px;gap:10px;align-items:
 .stufen .on{color:var(--gold)}.stufen .on b{background:#c07818;color:#fff;box-shadow:0 0 0 2px #ffd45c,inset 0 3px 0 #ffc93c}.stufen .nx{color:#fff}.stufen .nx b{box-shadow:0 0 0 2px #fff;animation:nxp 1.2s steps(2) infinite}@keyframes nxp{50%{box-shadow:0 0 0 2px var(--gold)}}
 .opf{display:grid;grid-template-columns:repeat(auto-fill,78px);gap:7px;margin-top:9px}.opf .mini{overflow:visible}.opf .mini.empty{pointer-events:auto;opacity:1;font-size:28px}.box .opf{width:100%;justify-content:center;max-height:260px;overflow-y:auto;padding:6px 0}
 /* Animierter Rahmen: Secrets ab Fusion 3, alle anderen ab Fusion 5 */
-.srahmen::before,.erahmen::before{content:"";position:absolute;inset:-10px;padding:4px;pointer-events:none;z-index:2;background:conic-gradient(from var(--w,0deg),#ff5ad0,#fff 8%,#8c2cff 20%,#3a0c70 45%,#ff5ad0 50%,#fff 58%,#8c2cff 70%,#3a0c70 95%,#ff5ad0);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:sdreh 2.4s steps(24) infinite}
+.srahmen::before,.erahmen::before{content:"";position:absolute;inset:-10px;padding:4px;pointer-events:none;z-index:2;background:conic-gradient(from var(--w,0deg),#fff,#fff 8%,#6c6c78 20%,#050508 45%,#fff 50%,#fff 58%,#6c6c78 70%,#050508 95%,#fff);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:sdreh 2.4s steps(24) infinite}
 .erahmen::before{background:conic-gradient(from var(--w,0deg),#ffd45c,#fff 8%,#c07818 22%,#5a2c08 45%,#ffd45c 50%,#fff 58%,#c07818 72%,#5a2c08 95%,#ffd45c)}
 @property --w{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes sdreh{to{--w:360deg}}
 .srahmen,.erahmen{overflow:visible}
@@ -182,9 +182,22 @@ button.tafel{background:none;font:inherit;text-align:left;cursor:pointer}.pfu{di
 .kc .fig{height:98px}.kc .fig canvas{width:100%;height:98px}.kc.lock .fig canvas{filter:brightness(0);opacity:.8}
 .cards:has(.kc){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kc .nm{font-size:16px}.kc .ro2{font-size:14px;gap:1px}.kc .ro2 .ic{margin:-5px 0}.kc .sta{font-size:13px;line-height:1.1}.kc{gap:3px}.kc .ro2{font-size:13px}
 img[src^="ui/rolle_"],.btn img.ic[src^="ui/rolle_"],.row img[src^="ui/rolle_"]{width:32px;height:32px}.btn img.ic[src^="ui/rolle_"]{margin:-8px -2px -8px -6px}
-.dun,.hero{background-size:520px 400px!important;image-rendering:pixelated}.dun canvas.b{display:block;width:100%;height:200px;position:relative}.bz img,.sre img{width:48px;height:48px}.sre{grid-template-columns:48px 48px minmax(0,1fr)}
+.dun,.hero{background-size:520px 400px!important;image-rendering:pixelated}.dun canvas.b{display:block;width:100%;height:236px;position:relative}.bz img,.sre img{width:48px;height:48px}.sre{grid-template-columns:48px 48px minmax(0,1fr)}
 .drei .p0{width:56px;left:162px;top:60px}.drei .p1{width:60px;left:95px;bottom:26px}.drei .p2{width:56px;left:32px;top:60px}.zwei .pf{width:76px}.twurz{width:72px;height:72px;margin-left:-36px}
 .stars.sec img,.stars img,.form .stars img,.box .stars img{width:17px!important;height:17px!important;flex:none}.form .stars img,.box .mini .stars img{margin:0 -3px}
 .weltk,.turm{background-size:460px 240px;background-position:50% 60%;image-rendering:pixelated}
 .form .mini{aspect-ratio:auto;height:124px}img[src^="ui/rolle_"]{flex:none}
 @media(max-width:379px){.filt .btn,.row .btn.sm{font-size:16px}.filt .btn .ic{margin-left:-6px}.kc .ro2{font-size:12px;gap:0}.kc .ro2 .ic{margin-left:-5px}}
+/* Portal: alles auf einen Blick, nichts scrollt. Die Bühne bekommt den Platz, der übrig bleibt */
+.win.pw{height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}.pw .banner{flex:1 1 0;height:auto;min-height:96px}.pw .btabs{flex:none;padding:6px 2px 0}.pw .btabs button{height:44px}.btabs img.g40{width:40px;height:40px}.btabs button:first-child img.ko{width:36px;height:36px}
+.pb{flex:none;display:grid;gap:7px;padding:7px 2px 2px}.pb p{margin:0}.pb .pt1{font-size:16px;line-height:1.1}.pb .pt2{line-height:1.1}.pb .two .btn{min-height:58px}.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.pk .btn{width:100%;padding-inline:0}.pp{padding:0 2px}.pp .bar{margin:4px 0 6px;height:10px;display:block}
+.ch4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;font-size:15px;line-height:1}.ch4>*{display:grid;gap:3px;background:#0c0a18;padding:5px 0;border:0;font:inherit}.ch4 b{font-size:17px;letter-spacing:-.02em}.ch4 button{color:#fff;box-shadow:inset 0 0 0 2px #d8d8e4;cursor:pointer}.ch4 button:disabled{color:#77738c;box-shadow:none}
+@media(max-height:740px){.pb .pt2{display:none}.pb .two .btn{min-height:50px}.pb{gap:5px}}@media(max-height:640px){.pb .pt1{display:none}.pw .btabs button{height:40px}.pw .btabs img.g40,.pw .btabs button:first-child img.ko{height:36px;width:36px}}
+/* Untere Leiste mit großen Zeichen */
+#nav img.g40,.chest>img.g40{width:40px;height:40px;image-rendering:pixelated}
+/* Kein lila Balken mehr: Seite, Startbild und Statusleiste sind fast schwarz */
+html,body,#handy,#title,#ritual{background:#07070d}#handy{box-shadow:0 0 0 3px var(--k),0 0 0 6px #2c2838,0 0 60px 20px #000}#top{background:linear-gradient(#191622,#0c0a13);box-shadow:inset 0 -2px 0 #4a4258;padding-top:calc(7px + env(safe-area-inset-top))}
+.pw .banner .na:not(.ein){grid-template-columns:1fr 1fr}.pw .banner .na.ein{width:64%}
+/* Sterne stehen frei über dem Level */
+.mini .stars{bottom:21px}.mini .anz{bottom:38px}
+@media(max-height:640px){.pw .banner .na{display:none}.pb .two .btn{min-height:44px}.pk .btn{min-height:36px}.ch4>*{padding:3px 0}}
