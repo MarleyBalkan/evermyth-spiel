@@ -2,8 +2,8 @@
 // Alles in einem groben Raster (rund 200 Einheiten breit), damit es zum Pixelstil passt.
 const hexzahl=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 // Bühne ist der gemalte Schrein der Fraktion (welt/o_<f>.webp, 216 x 432). fuss = Zeile, in der die Figur auf dem Podest steht. Drache in sechs Grautönen, das Spiel färbt ihn ein.
-const ORTE={glut:{fuss:250},flut:{fuss:255},wurzel:{fuss:303},grab:{fuss:247},licht:{fuss:255},alle:{fuss:300},basis:{fuss:305}},HALLE={im:null},TON={};
-window.bild('welt/halle.webp').then(im=>HALLE.im=im).catch(()=>{});
+const ORTE={glut:{fuss:250},flut:{fuss:255},wurzel:{fuss:303},grab:{fuss:247},licht:{fuss:255},alle:{fuss:300},basis:{fuss:305}},HIMMEL={im:null},TON={};
+window.bild('welt/himmel.webp').then(im=>HIMMEL.im=im).catch(()=>{});
 const alsToene=im=>{const c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,w,h).data,a=new Uint8Array(w*h);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]<128?255:Math.round(d[i*4]/51);return{a,w,h};};
 window.bild('fx/w_kristall.png').then(im=>TON.kristall=alsToene(im)).catch(()=>{});
 for(const n of['riss','blitz'])window.bild('fx/'+n+'.png').then(im=>TON[n+'_im']=im).catch(()=>{});
@@ -97,12 +97,9 @@ const Ritual=(()=>{
   function blitzMalen(q){const e=q.t/q.l,im=stufenBild('blitz',e<.3?['#ffffff','#ffffff','#ffffff']:e<.65?[q.c,q.c,'#ffffff']:[q.c,q.c,q.c]);if(!im)return;g.save();g.translate(q.x,0);if(q.li)g.scale(-1,1);if(e>.65)g.globalAlpha=e<.85?.75:.4;for(let y=q.y,k=0;y>0;y-=158,k++)g.drawImage(im,((q.n+k)%4)*40,0,40,160,-20,y-160,40,160);g.restore();}
   function linie(q,p,c,w){q.fillStyle=c;for(let i=1;i<p.length;i++){const[a,e]=p[i-1],[x,y]=p[i],n=Math.max(Math.abs(x-a),Math.abs(y-e))|0||1;for(let k=0;k<=n;k++)q.fillRect(Math.round(a+(x-a)*k/n-w/2),Math.round(e+(y-e)*k/n-w/2),w,w);}}
 
-  function mass(){const r=box.getBoundingClientRect();DP=Math.min(3,devicePixelRatio||1);K=Math.max(1,Math.round(r.width*DP/200));W=Math.ceil(r.width*DP/K);H=Math.ceil(r.height*DP/K);cv.width=W*K;cv.height=H*K;cv.style.width=W*K/DP+'px';cv.style.height=H*K/DP+'px';g=cv.getContext('2d');low=document.createElement('canvas');low.width=W;low.height=H;b=low.getContext('2d');sc=schauplatz();hl=null;GB={};lt=null;}
+  function mass(){const r=box.getBoundingClientRect();DP=Math.min(3,devicePixelRatio||1);K=Math.max(1,Math.round(r.width*DP/200));W=Math.ceil(r.width*DP/K);H=Math.ceil(r.height*DP/K);cv.width=W*K;cv.height=H*K;cv.style.width=W*K/DP+'px';cv.style.height=H*K/DP+'px';g=cv.getContext('2d');low=document.createElement('canvas');low.width=W;low.height=H;b=low.getContext('2d');sc=schauplatz();GB={};lt=null;}
   // Der Schauplatz: der Schrein der Fraktion, das Podest steht auf 62 % der Höhe. os = Maßstab, oy = Oberkante
-  let os=1,oy=0,hl=null;
-  // Halle für die Zehnergruppe: vier Terrassen, darauf 3 + 2 + 3 + 2 Podeste. Zahl = Höhe der Standfläche im Bild (0 bis 1)
-  const REIHEN=[.4,.562,.714,.868],hallenM=()=>Math.max(W/216,H/432);
-  function halle(){if(L.length<4||!HALLE.im)return sc;if(hl)return hl;const c=document.createElement('canvas'),m=hallenM(),q=c.getContext('2d');c.width=W;c.height=H;q.imageSmoothingEnabled=false;q.drawImage(HALLE.im,Math.round((W-216*m)/2),Math.round(H-432*m),Math.round(216*m),Math.round(432*m));return hl=c;}
+  let os=1,oy=0;
   function schauplatz(){const o=ORTE[tor],im=o.im,B=Math.round(H*.62);if(!im){os=1;oy=B-o.fuss;return drawScene(9,W,H);}os=Math.max(1,W/im.width,B/o.fuss,(H-B)/(im.height-o.fuss));oy=Math.round(B-o.fuss*os);const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(im,Math.round((W-im.width*os)/2),oy,Math.round(im.width*os),Math.round(im.height*os));return c;}
   const auf=()=>{const B=Math.round(H*.62);return[W/2,B-46,B];}; // Mitte der Lichtkugel, Boden
   // Kamera: der Punkt (x,y) steht in der Bildmitte, ohne über den Rand zu schauen
@@ -135,61 +132,105 @@ const Ritual=(()=>{
     if(t>E){ruck=7;blende=1.2;blendeC='#fff';start(viele?'einschlag':best>3?'geheim':'auftritt');}}
   function kugeln(x,y,r,[k,m,a]){for(const[f,c,al]of[[1.7,a,.55],[1.3,m,1],[.8,k,1]]){b.globalAlpha=al;b.fillStyle=c;const R=r*f;for(let j=-Math.floor(R);j<=R;j++){const w=Math.sqrt(R*R-j*j);b.fillRect(Math.round(x-w),Math.round(y+j),Math.round(w*2),1);}}b.globalAlpha=1;}
 
-  /* 3. Zehn Helden: Zehn Kometen stürzen in die dunkle Halle, jeder auf ein zufälliges Podest. Alle Kristalle sind noch verhüllt.
-     Dann bebt die Halle, und das Erwachen läuft von den einfachen zu den seltensten: Ein Kristall nach dem anderen schlägt in seine Farbe um. */
-  function aufstellen(){const n=L.length;let O;
-    if(n<=3)O=[[0,.76],[-1,.62],[1,.62]].slice(0,n).map(([a,y])=>[W/2+a*60,H*y,1]);else{const m=hallenM(),z=Math.max(1,Math.round(.68*K))/K;O=[[-.5,3],[.5,3],[0,2],[-1,2],[1,2],[-.5,1],[.5,1],[0,0],[-1,0],[1,0]].map(([a,k])=>[Math.round(W/2+a*61),Math.round(H-432*m*(1-REIHEN[k])),z]);}
-    for(let i=O.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[O[i],O[j]]=[O[j],O[i]];} // Plätze mischen: Wer oben oder unten steht, verrät nichts
-    leute=L.map((x,k)=>{const o=O[k%O.length];return{...x,k,X:o[0],Y:o[1],z:o[2],da:0,auf:0,wach:0,los:Math.random()};});reihe=leute.slice().sort((p,q)=>p.r-q.r||p.los-q.los);flug=leute.slice().sort((p,q)=>q.los-p.los);}
-  let flug=[];
-  const KOMET=.13,FLUG=.5,balken=u=>{if(u<=0)return;g.setTransform(K,0,0,K,0,0);g.fillStyle='#000';const h=Math.round(H*.055*weich(u));g.fillRect(0,0,W,h);g.fillRect(0,H-h,W,h);};
-  function einschlag(dt){const T1=.35+flug.length*KOMET+FLUG,T2=T1+.75;let zeit=T2,alle=t>T2;
-    // Zeitplan des Erwachens: einfache dicht hintereinander, Epische mit Schlag, vor den Legendären hält alles den Atem an
-    for(const q of reihe){zeit+=q.r>2?.75:q.r===2?.3:.07;q.tw=zeit;}
-    gruppe0(dt);g.setTransform(K,0,0,K,0,0);
-    flug.forEach((q,i)=>{const u=(t-.35-i*KOMET)/FLUG;if(u<0||q.da)return;klang('ko'+i,'magie_licht',{v:.3});
-      if(u<1){const v=u*u,sx=q.X+(i%2?1:-1)*W*.55,sy=-30,bx=(sx+q.X)/2,by=-H*.05,P2=w=>[(1-w)**2*sx+2*w*(1-w)*bx+w*w*q.X,(1-w)**2*sy+2*w*(1-w)*by+w*w*(q.Y-14)];
-        for(let j=16;j>=0;j--){const w=v-j*.018;if(w<0)continue;const[x,y]=P2(w);g.globalAlpha=1-j/17;px(g,x+zf(j,i)*3-1.5,y+zf(i,j)*3-1.5,Math.max(1,Math.round(7-j*.4)),j<3?'#ffffff':j<8?'#d8d0ff':ROH[1]);}g.globalAlpha=1;}
-      else{q.da=uhr;q.wa=1;ruck=Math.max(ruck,4);ring(q.X,q.Y,44,ROH[1],{f:.27,l:.4,w:3});funke(q.X,q.Y-8,14,['#fff',ROH[1],'#6a6478'],110,{auf:60,g:260});Klang.play('wucht',{v:.4});}});
-    // Stille, dann das Beben: ein Lichtring läuft über den Boden der Halle
-    if(t>T1&&t<T2){ruck=Math.max(ruck,(t-T1)*5);klang('beb','sog',{v:.6});if(Math.random()<dt*60){const q=leute[Math.random()*leute.length|0];P.push({x:q.X+zu(-14,14),y:q.Y,vx:0,vy:zu(-80,-30),g:0,l:.6,t:0,c:ROH[1],s:1});}}
-    if(t>T2&&!hall.we){hall.we=1;blende=.8;blendeC='#d8d0ff';ring(W/2,H*.62,W*1.1,'#ffffff',{f:.5,l:.8,w:4});ring(W/2,H*.62,W*.8,ROH[1],{f:.5,l:1,w:6});Klang.play('tod_boss',{v:.5});}
-    for(const q of reihe){if(t<q.tw){alle=false;continue;}if(q.wach)continue;q.wach=uhr;const C=STUFE[q.r],G=q.r>2;ruck=Math.max(ruck,G?11:q.r===2?6:2);ring(q.X,q.Y,G?150:q.r===2?70:34,C[1],{f:.27,l:G?.7:.45,w:G?6:3});if(G)ring(q.X,q.Y-28,W*.7,'#fff',{l:.45,w:3});funke(q.X,q.Y-26,G?70:q.r===2?30:10,[C[1],'#fff',C[0]],G?210:120,{auf:60,g:200});if(q.r>1){blende=G?.6:.3;blendeC=C[1];}Klang.play(G?'legendaer':q.r===2?'krit':'karte',{v:G?.7:.5});}
-    // Kurz vor einem Legendären wird die Halle fast schwarz, nur sein Kristall zittert
-    const nx=reihe.find(q=>!q.wach);if(nx&&nx.r>2&&t>T2){const u=1-Math.max(0,Math.min(1,(nx.tw-t)/.75));g.setTransform(K,0,0,K,0,0);g.globalAlpha=.78*u;g.fillStyle='#05030f';g.fillRect(0,0,W,H);g.globalAlpha=1;schein(g,nx.X,nx.Y-28*nx.z,(26+u*44)*nx.z,'#ffffff',1.1);kristall(g,nx.X+(Math.floor(uhr*34)%2?1:-1)*nx.z,nx.Y,nx.z,u>.5?1:0,ROH,.4+.6*u);klang('hz'+nx.k,'schild',{v:.7});}
-    balken(t/.4);if(alle&&t>zeit+.8)start('enthuellung');}
-  // Bühne mit Kristallen, Schein und allen Figuren
-  function gruppe0(dt,froh=0){const viele=L.length>3&&HALLE.im;b.drawImage(halle(),0,0);const hell=weich(froh*2);b.fillStyle=`rgba(8,4,26,${(viele?.36:.62)-.2*hell})`;b.fillRect(0,0,W,H);
-    for(const q of leute){if(!q.da)continue;const C=q.wach||q.auf?STUFE[q.r]:ROH,a=q.auf?weich((uhr-q.auf)/.4):0,k=weich((uhr-q.da)/.12),zk=q.z/.7;
-      // 4 und 5 Sterne: Licht steigt vom Boden auf und legt sich weich um die Figur
-      if(q.r>1&&a){const p=1+.12*Math.sin(uhr*2.4+q.k);schein(b,q.X,q.Y-26*zk,(q.r>2?46:36)*zk,C[1],a*p*(q.r>2?1.3:.95));for(let i=0;i<(q.r>2?9:5);i++){const e=(zf(i,q.k+50)+uhr*(.3+zf(i,q.k+51)*.25))%1,xx=q.X+(zf(i,q.k+52)-.5)*44*zk;b.globalAlpha=a*(1-e);px(b,xx+Math.sin(uhr*2+i)*2,q.Y-e*74*zk,i%3?1:2,i%2?'#fff':C[1]);}b.globalAlpha=1;}
-      if(!q.auf)schein(b,q.X,q.Y-28*zk,(!q.wach?20:q.r>2?44:q.r>1?34:24)*zk,C[1],k*(.9+.15*Math.sin(uhr*3+q.k)));}
+  /* 3. Mehrere Helden, erster Teil: der Himmel. Schwarze Balken schließen sich, zehn Sternschnuppen ziehen über den Nachthimmel, die Kamera
+     fällt mit ihnen durch die Wolken bis zum Tempelplatz. Dort schlagen sie ein, die verhüllten Kristalle erwachen von einfach bis selten und steigen dann auf. */
+  function aufstellen(){const n=L.length,z=Math.max(1,Math.round((n>4?.5:.84)*K))/K,a0=Math.random()*6.283;
+    leute=L.map((x,k)=>({...x,k,z,da:0,auf:0,wach:0,los:Math.random()}));
+    const O=leute.map((_,i)=>{const a=n>3?Math.PI/2+(i+.5)*6.283/n:Math.PI/2+(i-(n-1)/2)*.9;return[Math.round(W/2+Math.cos(a)*W*.36),Math.round(platzY()+8+Math.sin(a)*42)];});
+    misch(O);misch(leute);leute.forEach((q,i)=>{[q.X,q.Y]=O[i];q.platz=i;}); // Plätze mischen: Wer wo steht, verrät nichts
+    reihe=leute.slice().sort((p,q)=>p.r-q.r||p.los-q.los);flug=leute.slice().sort((p,q)=>q.los-p.los);
+    // Reihenfolge der großen Bilder: einfache Helden zu zweit oder dritt, ab 4 Sternen jeder allein, die Besten zuletzt
+    schritte=[];sk=0;zs=0;const e=reihe.filter(q=>q.r<2);while(e.length)schritte.push(e.splice(0,e.length===4||e.length===2?2:e.length===1?1:3));for(const q of reihe)if(q.r>1)schritte.push([q]);}
+  const misch=O=>{for(let i=O.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[O[i],O[j]]=[O[j],O[i]];}};
+  let flug=[],schritte=[],sk=0,zs=0,fokus=null,fokusT=0;
+  const START=.55,KOMET=.13,FLUG=1.55,balken=(u,d=.065)=>{if(u<=0)return;g.setTransform(K,0,0,K,0,0);g.fillStyle='#000';const h=Math.round(H*d*weich(u));g.fillRect(0,0,W,h);g.fillRect(0,H-h,W,h);};
+  // Panorama: 216 breit, 648 hoch. weg = wie weit die Kamera noch über dem Platz steht
+  function panorama(q,weg){const im=HIMMEL.im;if(!im){q.fillStyle='#120c2c';q.fillRect(0,0,W,H);return;}const m=Math.max(W/im.width,(H+60)/im.height);q.imageSmoothingEnabled=false;q.drawImage(im,Math.round((W-im.width*m)/2),Math.round(H-im.height*m+weg),Math.round(im.width*m),Math.round(im.height*m));}
+  const platzY=()=>{const im=HIMMEL.im;return im?H-151*Math.max(W/im.width,(H+60)/im.height):H*.66;}; // Mitte des goldenen Rings
+  const hoeheP=()=>{const im=HIMMEL.im;return im?im.height*Math.max(W/im.width,(H+60)/im.height)-H:0;};
+  function einschlag(dt){const T1=START+(flug.length-1)*KOMET+FLUG,T2=T1+.8,gold=best>2;let zeit=T2;
+    for(const q of reihe){zeit+=q.r>2?.8:q.r===2?.3:.08;q.tw=zeit;}
+    const T3=zeit+.75,T4=T3+.85,weg=hoeheP()*(1-weich((t-.75)/(T1-1.1))),heb=Math.max(0,(t-T3)/(T4-T3));
+    panorama(b,weg);
+    // Sterne funkeln, solange der Himmel zu sehen ist
+    if(weg>4)for(let i=0;i<46;i++){const y=zf(i,81)*H*1.1+weg-hoeheP()*1;if(y<0||y>H)continue;const f=Math.sin(uhr*(2+zf(i,83)*4)+i);if(f<.1)continue;b.globalAlpha=f;px(b,zf(i,82)*W,y,f>.8?2:1,i%4?'#ffffff':'#c8b4ff');}b.globalAlpha=1;
+    // Vor dem Erwachen wird es dunkel, bei einem Legendären glüht danach der ganze Himmel
+    const still=weich((t-T1)/.5)*(1-.45*weich((t-T2)/.4)),lw=gold&&reihe.find(q=>q.r>2&&q.wach);b.fillStyle=`rgba(5,3,18,${.12+.5*still})`;b.fillRect(0,0,W,H);
+    if(lw){b.globalAlpha=.85*weich((uhr-lw.wach)/.3);b.globalCompositeOperation='overlay';b.fillStyle=best>3?'#ffffff':'#ffb428';b.fillRect(0,0,W,H);b.globalCompositeOperation='lighter';b.globalAlpha*=.24;b.fillStyle=best>3?'#a8a0c8':'#ff9c30';b.fillRect(0,0,W,H*.8);b.globalCompositeOperation='source-over';b.globalAlpha=1;}
+    for(const q of leute)if(q.da){const C=q.wach?STUFE[q.r]:ROH;schein(b,q.X,q.Y+weg-22*q.z,(q.wach?q.r>2?60:q.r>1?44:30:24)*q.z*1.5+heb*20,C[1],1);}
     ziehen();g.setTransform(K,0,0,K,0,0);
-    for(const q of leute.slice().sort((p,z)=>p.Y-z.Y)){const pf=q.auf&&q.r>3?'sec':tor,CQ=q.wach||q.auf?STUFE[q.r]:ROH;podest(g,pf,q.X,q.Y,q.z,1);if(!q.da)continue;podestKreis(g,pf,q.X,q.Y,q.z,uhr,[CQ[0],CQ[0],CQ[1],'#ffffff'],weich((uhr-q.da)/.35),1);const z=q.z/U,sp=froh?froh-(q.k*.05):-1,jub=sp>0&&sp<.95,an2=jub?'ult':'idle',fr=jub?sp/.95:(uhr*.5+q.k*.17)%1;
-      const au=q.auf?uhr-q.auf:-1;if(au<0){kristall(g,q.X+(q.vor?(Math.floor(uhr*30)%2?1:-1)*q.z:0),q.Y,q.z,q.vor||ph==='enthuellung'&&warte<.12&&reihe.find(x=>!x.auf)===q?1:0,CQ,q.wach?weich((uhr-q.wach)/.3):.35*weich((uhr-q.da)/.3));continue;}
-      if(au>.05){putSchatten(g,q.id,'idle',0,q.X,q.Y,0,z);putFig(g,q.id,an2,fr,q.X,q.Y,0,0,z);if(au<.36){g.globalAlpha=1-(au-.05)/.31;putFig(g,q.id,an2,fr,q.X,q.Y,0,1,z);g.globalAlpha=1;}}if(au<.22)kristall(g,q.X,q.Y,q.z,2,CQ);}}
-  // Namen, Sterne und NEU, sobald ein Held enthüllt ist
-  function schilder(sterne){for(const q of leute.slice().sort((p,z)=>p.Y-z.Y)){if(!q.auf||uhr-q.auf<.2)continue;const n=HERO[q.id].name.split(' ').pop();if(q.z<=.8){const w=Math.max(sterne?anzahlSterne(q.r)*8+4:0,n.length*5+6);g.setTransform(K,0,0,K,0,0);g.fillStyle='rgba(8,6,18,.78)';g.fillRect(Math.round(q.X-w/2),Math.round(q.Y+(sterne?3:13)),Math.round(w),sterne?21:11);}if(sterne)sternreihe(q.r,q.X,q.Y+(q.z>.8?9:8),q.r>3?.66:.75,1);schrift(n,q.X*K,(q.Y+(q.z>.8?24:21))*K,HRAR[q.r].t,(q.z>.8?11:8.5)*K);if(q.neu)aufkleber('NEU',q.X+17*q.z/.75,q.Y-50*q.z/.75,-.2,.5,ROT,1);}}
+    for(const q of leute.slice().sort((x,y)=>x.Y-y.Y)){if(!q.da)continue;const C=q.wach?STUFE[q.r]:ROH,h=heb?(heb*1.15-(q.platz%5)*.03):0,y=q.Y-(h>0?h*h*H*1.05:0),wk=h>0&&h<.25||t>T1&&t<T2?(Math.floor(uhr*30)%2?1:-1)*q.z:0;
+      oval(g,q.X,q.Y,20*q.z,6*q.z,C[1],1,0,1,3);kristall(g,q.X+wk,y,q.z,h>0?1:0,C,q.wach?weich((uhr-q.wach)/.3):.35);
+      if(h>.1&&Math.random()<dt*60)P.push({x:q.X+zu(-6,6),y,vx:zu(-8,8),vy:zu(20,70),g:0,l:.6,t:0,c:Math.random()<.5?'#fff':C[1],s:2});}
+    // Sternschnuppen: großer Kopf, langer gestufter Schweif
+    flug.forEach((q,i)=>{const u=(t-START-i*KOMET)/FLUG;if(u<0||q.da)return;klang('ko'+i,'magie_licht',{v:.35});const se=i%2?1:-1,sx=W/2+se*W*(.75+zf(i,91)*.2),sy=H*(.02+zf(i,92)*.3)-hoeheP(),P2=v=>{const e=v**1.7;return[sx+(q.X-sx)*v,sy+(q.Y-14-sy)*e+weg];};
+      if(u<1){for(let j=60;j>=0;j--){const v=u-j*.0055;if(v<0)continue;const[x,y]=P2(v);g.globalAlpha=(1-j/61)**1.1;px(g,x+(j>5?(zf(j,i)-.5)*4:0),y+(j>5?(zf(i,j)-.5)*4:0),Math.max(1,Math.round((j<3?7:6-j*.1)*(.7+.5*u))),j<6?'#ffffff':j<18?'#e4dcff':j<36?ROH[1]:'#5a4ab0');}g.globalAlpha=1;}
+      else{q.da=uhr;ruck=Math.max(ruck,7);blende=Math.max(blende,.22);blendeC='#d8d0ff';ring(q.X,q.Y,62,'#fff',{f:.3,l:.45,w:3});ring(q.X,q.Y,40,ROH[1],{f:.3,l:.6,w:4});funke(q.X,q.Y-6,20,['#fff',ROH[1],'#6a6478','#48424f'],150,{auf:90,g:330});Klang.play('wucht',{v:.5});}});
+    if(t>T1&&t<T2){ruck=Math.max(ruck,(t-T1)*6);klang('beb','sog',{v:.7});for(let i=0;i<2;i++)P.push({x:zu(0,W),y:zu(H*.6,H*.9),vx:0,vy:zu(-90,-30),g:0,l:.7,t:0,c:ROH[1],s:1+(Math.random()<.3)});}
+    if(t>T2&&!hall.we){hall.we=1;blende=.8;blendeC='#d8d0ff';for(let i=0;i<3;i++)ring(W/2,platzY(),W*(.6+i*.4),i%2?ROH[1]:'#fff',{f:.32,l:.6+i*.2,w:5});Klang.play('tod_boss',{v:.6});}
+    for(const q of reihe){if(t<q.tw||q.wach||t<T2)continue;q.wach=uhr;const C=STUFE[q.r],G=q.r>2;ruck=Math.max(ruck,G?13:q.r===2?7:3);ring(q.X,q.Y,G?170:q.r===2?80:40,C[1],{f:.32,l:G?.7:.45,w:G?6:3});funke(q.X,q.Y-18,G?80:q.r===2?34:12,[C[1],'#fff',C[0]],G?230:130,{auf:70,g:200});
+      if(q.r>1){blende=G?.6:.3;blendeC=C[1];}if(G){ring(W/2,H*.4,W,'#fff',{l:.5,w:3});for(const e of[.12,.88,.3])blitz(W*e,0,W*e,H*.62,C[1]);}Klang.play(G?'legendaer':q.r===2?'krit':'karte',{v:G?.8:.5});}
+    // Atemstille vor dem ersten Legendären
+    const nx=reihe.find(q=>!q.wach);if(nx&&nx.r>2&&t>T2){const u=1-Math.max(0,Math.min(1,(nx.tw-t)/.8));g.setTransform(K,0,0,K,0,0);g.globalAlpha=.8*u;g.fillStyle='#05030f';g.fillRect(0,0,W,H);g.globalAlpha=1;schein(g,nx.X,nx.Y-18,24+u*40,'#ffffff',1.1);kristall(g,nx.X+(Math.floor(uhr*34)%2?1:-1)*nx.z,nx.Y,nx.z,u>.5?1:0,ROH,.4+.6*u);klang('hz'+nx.k,'schild',{v:.7});}
+    if(heb>0){klang('auf','sog',{v:.8});ruck=Math.max(ruck,heb*8);if(heb>.55){g.setTransform(K,0,0,K,0,0);g.globalAlpha=Math.min(1,(heb-.55)/.4);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1;}}
+    balken(t/.4);if(t>T4){blende=1.1;blendeC='#fff';start('schau');}}
+
+  /* 4. Heldenschau: Jeder Held kommt groß ins Bild. Einfache zu zweit oder dritt in schrägen Feldern wie im Comic, Epische und Legendäre mit ganzem Auftritt */
+  const HALT=1.05,TAKT=.3;
+  function stufig(y,s){const p=[];for(let x=0;x<=W;x+=6)p.push([x,Math.round(y+s*(1-2*x/W))]);return p;}
+  // Ein Feld: Schauplatz der Fraktion, davor der Held so groß wie es passt. e = 0 draußen bis 1 an seinem Platz, u = Sekunden seit der Ankunft
+  function feld(q,y0,h,seite,e,u,ganz){const d=HERO[q.id],C=FARBE[d.f],R=STUFE[q.r],s=ganz?0:9,oben=y0<=0?-20:y0,unten=y0+h>=H-1?H+20:y0+h-3,o1=stufig(oben,s),o2=stufig(unten,s),dx=Math.round((1-e)*W*1.15)*(seite?1:-1);
+    g.save();g.setTransform(K,0,0,K,dx*K,0);g.beginPath();o1.forEach(([x,y],i)=>{if(i)g.lineTo(x,o1[i-1][1]);g.lineTo(x,y);});g.lineTo(W+6,o1[o1.length-1][1]);g.lineTo(W+6,o2[o2.length-1][1]);for(let i=o2.length-1;i>=0;i--){g.lineTo(o2[i][0]+6,o2[i][1]);g.lineTo(o2[i][0],o2[i][1]);}g.closePath();g.clip();
+    const fuss=Math.round(ganz?H*.62:y0+h-(y0+h>=H-1?44:13)),im=ORTE[d.f].im,m=ganz?Math.max(1,fuss/ORTE[d.f].fuss,(H-fuss)/(432-ORTE[d.f].fuss)):1,sch=Math.round(Math.sin(uhr*.7+q.k)*5);
+    g.imageSmoothingEnabled=false;g.fillStyle=C[0];g.fillRect(0,-20,W,H+40);if(im)g.drawImage(im,Math.round((W-im.width*m)/2)+sch,Math.round(fuss-ORTE[d.f].fuss*m),Math.round(im.width*m),Math.round(im.height*m));
+    g.globalAlpha=.3;g.fillStyle=C[0];g.fillRect(0,-20,W,H+40);g.globalAlpha=1;
+    // Streifen im Hintergrund rasen beim Ankommen und werden dann ruhig
+    for(let i=0;i<16;i++){const v=260*Math.max(.12,1-u*1.3),l=20+zf(i,61)*50,x=((zf(i,62)*400+uhr*v*(1+zf(i,63)))%(W+90))-80;g.globalAlpha=.16+.3*Math.max(0,1-u*2);g.fillStyle=i%3?C[2]:'#fff';g.fillRect(Math.round(seite?W-x-l:x),Math.round(oben+zf(i,64)*(unten-oben)),Math.round(l),1+(i%4===0));}g.globalAlpha=1;
+    const z=Math.max(K,Math.min(2*K,Math.floor((h-4)/88*K)))/K,X=ganz?W/2:Math.round(seite?W-46*z:46*z)+Math.round((1-hoch(Math.min(1,(u+.12)/.3)))*30)*(seite?1:-1);
+    schein(g,X,fuss-44*z,58*z,R[1],.8);
+    const ul=(u-.3)/.85,an2=ul>0&&ul<1?'ult':'idle',fr=an2==='ult'?ul:(uhr*.5+q.k*.2)%1;if(ganz)podest(g,q.r>3?'sec':d.f,X,fuss,2);putSchatten(g,q.id,'idle',0,X,fuss,0,z/U);putFig(g,q.id,an2,fr,X,fuss,!ganz&&seite,0,z/U);
+    const w=u<.05?1:1-(u-.05)/.2;if(w>0){g.globalAlpha=w;putFig(g,q.id,an2,fr,X,fuss,!ganz&&seite,1,z/U);g.globalAlpha=1;}
+    // Leuchtende Kanten in der Farbe der Seltenheit
+    if(!ganz)for(const[L1,v]of[[o1,0],[o2,-2]])for(const[x,y]of L1){g.fillStyle=R[1];g.fillRect(x,y+v,6,2);}
+    // Name und Sterne auf der freien Seite. g steht noch versetzt, schrift setzt sich selbst zurück
+    const a=weich((u-.08)/.16);g.restore();if(a>0&&!ganz){const nx=(seite?W*.25:W*.75)+dx+(1-a)*(seite?-40:40),ny=fuss-4,p=Math.min(19,W*.52/Math.max(5,d.name.length)*1.75);g.fillStyle='rgba(8,6,18,.72)';g.fillRect(Math.round(nx-W*.27),Math.round(ny-34),Math.round(W*.54),40);g.fillStyle=R[1];g.fillRect(Math.round(nx-W*.27),Math.round(ny-34),Math.round(W*.54),1);g.fillRect(Math.round(nx-W*.27),Math.round(ny+5),Math.round(W*.54),1);
+      sternreihe(q.r,nx,ny-23,.9);schrift(d.name,nx*K,(ny-1)*K,'#fff',p*K);if(q.neu&&u>.25)aufkleber('NEU!',nx+(seite?-W*.13:W*.13),ny-43,seite?-.1:.1,Math.max(.8,1.7-(u-.25)*6),ROT,1);}}
   const ROT=['#c81e34','#ff6a5c','#6e0c22'];
+  // Zehn kleine Steine über dem Knopf zeigen, wer schon da war
+  function perlen(){const n=reihe.length;if(n<2||n>10)return;reihe.forEach((q,i)=>{const x=Math.round(W/2+(i-(n-1)/2)*11),y=Math.round(H-34),C=q.auf?STUFE[q.r]:ROH,k=q.auf?Math.max(0,1-(uhr-q.auf)*3):0;g.setTransform(K,0,0,K,0,0);for(const[r,c]of[[5+Math.round(k*3),'#0a0814'],[4+Math.round(k*3),C[0]],[2,C[1]]]){g.fillStyle=c;for(let j=-r;j<=r;j++)g.fillRect(x-(r-Math.abs(j)),y+j,(r-Math.abs(j))*2+1,1);}});}
+  function schau(dt){const G=schritte[sk];if(!G)return start('gruppe');zs+=dt;b.fillStyle='#07050f';b.fillRect(0,0,W,H);
+    if(G[0].r>1){const q=G[0],leg=q.r>2,D=leg?1.25:.01;if(zs>=D){q.auf=uhr;solo=[q];zs=0;sk++;return start(q.r>3?'geheim':'auftritt');}
+      // Alles schwarz, nur ein Kristall und ein Herzschlag. Licht wird hineingezogen
+      const u=zs/D,X=W/2,B=H*.62,puls=Math.max(Math.exp(-((zs-.18)**2)/.006),Math.exp(-((zs-.72)**2)/.006));schein(b,X,B-50,50+60*u+40*puls,u>.55?STUFE[q.r][1]:ROH[1],.9+puls);ziehen();kristall(g,X+(u>.4&&Math.floor(uhr*32)%2?2:0),B,2,u>.45?1:0,u>.55?STUFE[q.r]:ROH,.3+.7*u);
+      for(const[i,s]of[[0,.12],[1,.66]])if(zs>s&&!hall['hs'+sk+i]){hall['hs'+sk+i]=1;Klang.play('wucht',{v:.8});ruck=8;ring(X,B-50,W*.7,'#fff',{l:.5,w:3});}
+      if(!OPT.wenig)for(let i=0;i<2;i++){const a=zu(0,6.283),r=zu(90,170);P.push({x:X+Math.cos(a)*r,y:B-50+Math.sin(a)*r,vx:-Math.cos(a)*r*2,vy:-Math.sin(a)*r*2,g:0,l:.45,t:0,c:Math.random()<.5?'#fff':STUFE[q.r][1],s:2});}
+      balken(1,.12);perlen();return;}
+    const n=G.length,E=(n-1)*TAKT+HALT+.25;ziehen();g.setTransform(K,0,0,K,0,0);
+    G.forEach((q,i)=>{const u=zs-i*TAKT;if(u<0)return;if(!q.auf&&u>.13){q.auf=uhr;ruck=Math.max(ruck,q.r>0?9:7);blende=.35;blendeC=STUFE[q.r][1];Klang.play('wucht',{v:.6});Klang.play('karte',{v:.8});const y=H*(i+.6)/n;funke(i%2?W:0,y,26,[STUFE[q.r][1],'#fff'],210,{g:60,a:i%2?Math.PI:0,br:1.1});}
+      const raus=Math.max(0,(zs-E)/.2);feld(q,Math.round(H*i/n),Math.round(H*(i+1)/n)-Math.round(H*i/n),i%2,raus?1-raus*raus:hoch(Math.min(1,u/.24)),Math.max(0,u-.13));});
+    perlen();if(zs>E+.2){sk++;zs=0;blende=.45;blendeC='#fff';if(!schritte[sk])start('gruppe');}}
 
-  /* 4. Enthüllung: erst die Seltenen im Takt, dann jeder Epische mit Blitz, Legendäre mit eigenem Auftritt */
-  function enthuellung(dt){gruppe0(dt);warte-=dt;const q=reihe.find(x=>!x.auf);
-    if(warte<=0){if(!q){if(!ruf||uhr-ruf.t>.55)return start('gruppe');}
-      else if(q.r>=3){if(!q.vor){q.vor=1;warte=1.1;ruf=null;Klang.play('schild',{v:.8});}else{q.auf=uhr;solo=[q];start(q.r>3?'geheim':'auftritt');return;}}
-      else{q.auf=uhr;const C=STUFE[q.r];ring(q.X,q.Y-26,q.r===2?70:34,C[1],{l:.4,w:q.r===2?4:2});funke(q.X,q.Y-26,q.r===2?40:14,[C[1],'#fff'],q.r===2?150:80,{g:30});
-        if(q.r===2){warte=.72;ruck=6;blende=.5;blendeC=C[1];funke(q.X,q.Y-30,26,[C[1],'#fff'],200,{g:120});Klang.play('episch',{v:.7});ruf={q,t:uhr};}else{warte=.17;Klang.play('karte',{v:.9});Klang.play('treffer',{v:.4});}}}
-    if(q?.vor&&!q.auf){const u=1-Math.max(0,warte)/1.1;g.setTransform(K,0,0,K,0,0);g.globalAlpha=.72*u;g.fillStyle='#0a0418';g.fillRect(0,0,W,H);g.globalAlpha=1;const CQ=STUFE[q.r];schein(g,q.X,q.Y-30*q.z,(40+u*70)*q.z,CQ[1],1.4);kristall(g,q.X+(Math.floor(uhr*34)%2?1:-1)*q.z,q.Y,q.z,u>.25?1:0,CQ);if(Math.random()<dt*50)P.push({x:q.X+zu(-16,16),y:q.Y-zu(5,60)*q.z,vx:zu(-60,60),vy:zu(-60,20),g:90,l:.5,t:0,c:CQ[1],s:1});ruck=Math.max(ruck,u*5);balken(u*3);}
-    else schilder(0);
-    if(ruf){const u=uhr-ruf.t;if(u<1.1){const d=HERO[ruf.q.id],e=weich(u/.14)*(1-weich((u-.95)/.15)),x=X0()+(1-e)*W*.8,C=FARBE[d.f];g.setTransform(K,0,0,K,0,0);g.fillStyle='#0a0814';g.fillRect(0,H*.05-3,W,(H*.145+6)*weich(e));g.fillStyle=C[1];g.fillRect(0,H*.05,W,H*.145*weich(e));schrift(d.name.toUpperCase(),x*K,(H*.05+21)*K,'#fff',22*K);sternreihe(ruf.q.r,x,H*.05+36,1);}}}
-  const X0=()=>W/2;
-
-  /* 5. Die ganze Truppe */
-  function gruppe(dt){gruppe0(dt,Math.max(.001,t));if(!hall.gr){hall.gr=1;blende=.8;blendeC='#fff';Klang.play(best>=3?'sieg':'quest',{v:.8});ruck=5;for(let i=0;i<3;i++)ring(W/2,H*.62,W*(.6+i*.35),STUFE[best][1],{l:.5+i*.2,w:4});}
-    if(Math.random()<dt*(18+best*16)&&t<6)P.push({x:zu(0,W),y:-3,vx:zu(-14,14),vy:zu(30,70),g:16,l:4,t:0,c:['#ffce4a','#fff3b0',STUFE[best][1],'#ff7a9c','#7df2c0'][Math.random()*5|0],s:Math.random()<.6?2:1});
-    // Feuerwerk über der Halle in den Farben der gezogenen Helden
-    if(leute.length>3&&t<7&&Math.random()<dt*2.6){const q=leute[Math.random()*leute.length|0],x=zu(W*.12,W*.88),y=zu(H*.14,H*.34),C=STUFE[q.r];funke(x,y,34,[C[1],'#fff',FARBE[HERO[q.id].f][2]],105,{g:70,l:1.3});ring(x,y,26,C[1],{l:.35,w:2});Klang.play('treffer',{v:.18});}
-    schilder(1);const u=weich(t/.25),neu=leute.filter(q=>q.neu).length;schrift(leute.length+' HELDEN',X0()*K,(H*.075)*K,best>=3?RAR[3].t:'#fff',24*K*(1.8-.8*u));if(neu)schrift(neu===1?'Einer davon ist neu':neu+' davon sind neu',X0()*K,(H*.075+14)*K,'#6fdc8a',11*K);
-    if(t>1&&Math.sin(uhr*2.2)>-.6)schrift('Tippen zum Fortfahren',X0()*K,(H*.965)*K,'#d8d0f4',10*K);}
+  /* 5. Die ganze Truppe: zehn große helle Karten an zufälligen Plätzen, die Besten schlagen zuletzt ein. Antippen zeigt den Helden groß */
+  let unten=28; // so viel Platz braucht der Knopf „Weiter“
+  function karten(){const n=leute.length,sp=n>4?2:1,ze=Math.ceil(n/sp),o=36,un=unten,h=Math.min(n>4?999:112,Math.floor((H-o-un)/ze)-3),w=Math.floor((W-3*(sp+1))/sp),oy=o+Math.max(0,Math.floor((H-o-un-ze*(h+3))/2));return leute.map((q,i)=>({q,x:3+(i%sp)*(w+3),y:oy+Math.floor(i/sp)*(h+3),w,h}));}
+  function karte(k,e,froh){const{q,w,h}=k,d=HERO[q.id],C=FARBE[d.f],R=STUFE[q.r],r=reihe.indexOf(q),x=Math.round(k.x+(1-e)*(k.x+w/2<W/2?-W*.7:W*.7)),y=Math.round(k.y+(1-e)*30),im=ORTE[d.f].im,F=ORTE[d.f].fuss,z=Math.max(1,Math.round((h-1)/88*K))/K,X=x+Math.round(w/2)+3,B=y+h-3;
+    g.setTransform(K,0,0,K,0,0);g.fillStyle='#05030c';g.fillRect(x-1,y-1,w+2,h+2);g.fillStyle=R[0];g.fillRect(x,y,w,h);g.fillStyle=R[1];g.fillRect(x+1,y+1,w-2,h-2);g.fillStyle='#0a0814';g.fillRect(x+2,y+2,w-4,h-4);
+    g.save();g.beginPath();g.rect(x+3,y+3,w-6,h-6);g.clip();g.imageSmoothingEnabled=false;if(im)g.drawImage(im,Math.round(x+w/2-im.width/2),B-F-4);g.globalAlpha=.34;g.fillStyle=C[1];g.fillRect(x,y,w,h);g.globalAlpha=1;schein(g,X,B-h*.5,h*.62,R[1],q.r>1?1.1+.15*Math.sin(uhr*2.4+q.k):.7);
+    if(q.r>1)for(let i=0;i<(q.r>2?12:6);i++){const v=(zf(i,q.k+50)+uhr*(.3+zf(i,q.k+51)*.25))%1;g.globalAlpha=1-v;px(g,x+zf(i,q.k+52)*w,y+h-v*h,i%3?1:2,i%2?'#fff':R[1]);}g.globalAlpha=1;g.restore();
+    const sp=froh-r*.06,jub=sp>0&&sp<.95;putSchatten(g,q.id,'idle',0,X,B,0,z/U);putFig(g,q.id,jub?'ult':'idle',jub?sp/.95:(uhr*.5+q.k*.17)%1,X,B,0,0,z/U);if(e<1||k.blitz>0){g.globalAlpha=Math.min(1,e<1?1:k.blitz);putFig(g,q.id,'idle',0,X,B,0,1,z/U);g.globalAlpha=1;}
+    g.setTransform(K,0,0,K,0,0);g.fillStyle='rgba(8,6,18,.82)';g.fillRect(x+3,y+h-14,w-6,11);g.fillStyle=R[1];g.fillRect(x+3,y+h-15,w-6,1);schrift(d.name,(x+w/2)*K,(y+h-5)*K,HRAR[q.r].t,Math.min(10.5,w/Math.max(6,d.name.length)*1.6)*K);
+    const ns=anzahlSterne(q.r);for(let i=0;i<ns;i++)pixelstern(x+8,y+9+i*8.4,.8,q.r,1);
+    // Ein Lichtpunkt läuft um den Rahmen der Legendären
+    if(q.r>2){g.setTransform(K,0,0,K,0,0);const U2=2*(w+h);for(let j=0;j<14;j++){let p=(uhr*90-j*2+q.k*40)%U2;if(p<0)p+=U2;const[a,c]=p<w?[x+p,y]:p<w+h?[x+w,y+p-w]:p<2*w+h?[x+2*w+h-p,y+h]:[x,y+U2-p];g.globalAlpha=1-j/14;px(g,a,c,2,'#fff');}g.globalAlpha=1;}
+    if(q.neu)aufkleber('NEU',x+w-15,y+8,.12,.62,ROT,1);}
+  function gruppe(dt){panorama(b,0);b.fillStyle='rgba(6,4,20,.62)';b.fillRect(0,0,W,H);ziehen();const n=reihe.length,T=reihe.map((q,i)=>i*.09+(q.r>2?.45:0)+(i&&q.r>2&&reihe[i-1].r>2?.35:0)),ende1=T[n-1]+.35;
+    if(!hall.gr){hall.gr=1;blende=.8;blendeC='#fff';Klang.play(best>=3?'sieg':'quest',{v:.8});}
+    const KA=karten();reihe.forEach((q,i)=>{const u=(t-T[i])/.24;if(u<=0)return;const k=KA.find(x=>x.q===q);if(u>=1&&!q.fest){q.fest=uhr;const C=STUFE[q.r],X=k.x+k.w/2,Y=k.y+k.h/2;Klang.play(q.r>2?'krit':'karte',{v:.7});ruck=Math.max(ruck,q.r>2?10:3);if(q.r>1)ring(X,Y,q.r>2?W*.8:60,C[1],{l:.5,w:q.r>2?5:3});if(q.r>2){blende=.4;blendeC=C[1];}funke(X,Y,q.r>2?50:8,[C[1],'#fff'],q.r>2?200:90,{g:80});}
+      k.blitz=q.fest?1-(uhr-q.fest)/.25:1;karte(k,hoch(Math.min(1,u)),t-ende1-.3);});
+    if(best>1&&Math.random()<dt*(best*12)&&t<7)P.push({x:zu(0,W),y:-3,vx:zu(-14,14),vy:zu(30,70),g:16,l:4,t:0,c:['#ffce4a','#fff3b0',STUFE[best][1]][Math.random()*3|0],s:Math.random()<.6?2:1});
+    const u=weich(t/.25),neu=leute.filter(q=>q.neu).length;schrift(n+' HELDEN',W/2*K,20*K,best>=3?RAR[3].t:'#fff',20*K*(1.8-.8*u));if(t>ende1)schrift((neu?neu+' neu · ':'')+'Antippen zum Ansehen',W/2*K,31*K,neu?'#6fdc8a':'#d8d0f4',9.5*K);
+    if(fokus)gross(uhr-fokusT);}
+  function gross(u){const q=fokus,d=HERO[q.id],R=STUFE[q.r],y=Math.round(H*.7);feld(q,0,H,0,1,u,true);g.setTransform(K,0,0,K,0,0);g.fillStyle='rgba(8,6,18,.86)';g.fillRect(0,y,W,72);g.fillStyle=R[1];g.fillRect(0,y,W,1);g.fillRect(0,y+71,W,1);schrift(HRAR[q.r].name.toUpperCase(),W/2*K,H*.085*K,HRAR[q.r].t,21*K);sternreihe(q.r,W/2,H*.085+16,1);schrift(d.name,W/2*K,(y+24)*K,'#fff',Math.min(23,W*.9/Math.max(6,d.name.length)*1.7)*K);schrift(d.title+' · '+FACTION[d.f].el,W/2*K,(y+42)*K,FARBE[d.f][3],10.5*K);schrift('Ulti: '+d.skill,W/2*K,(y+59)*K,'#ffe08a',10.5*K);}
 
   /* Secret: Stille mit Herzschlag, Risse in der Dunkelheit, die Welt zerspringt, dahinter die eigene Kulisse, Nahaufnahme erst als Schatten, dann in Farbe */
   const GF={nyxaria:['#1c0a34','#5c1cb0','#c08cff','#f4e8ff'],elyrion:['#3a2408','#c8820c','#ffd84a','#fffbe0']},GS={stille:1.7,riss:3.5,nah:5.1,farbe:6.5,licht:8.3,ende:9.1},UB=.855; // UB = Oberkante des unteren Balkens
@@ -270,7 +311,7 @@ const Ritual=(()=>{
         aufkleber(x.neu?'NEU!':'DOPPELT',Math.min(W-(x.neu?24:32),X+nb/2+4),y-(x.neu?12:14),-.2,au<1?2.4-1.4*au:1+.04*Math.sin(uhr*5),x.neu?['#c81e34','#ff6a5c','#6e0c22']:['#5a4a94','#9a86dc','#2c2258'],Math.min(1,au*2));}
       if(t>1.6&&!x.neu)schrift('Gut für die Fusion',X*S,(y+h+14)*S,'#cfc0ff',10*S);}
     if(L.length<2&&t>1.9&&Math.sin(uhr*2.2)>-.6)schrift('Tippen zum Fortfahren',X*K,(H*.955)*K,'#aca3da',10*K);
-    if(L.length>1&&t>4)weiter();}
+    if(L.length>1){perlen();if(t>(x.r>2?4:2.7))weiter();}}
   // Pixelsterne aus ui/: ein Sternpixel liegt immer auf ganzen Bildschirmpixeln, z = Größe eines Sternpixels in Einheiten
   const STB={};for(const n of['gold','gold_k','secret','secret_k'])window.bild('ui/st_'+n+'.png').then(im=>STB[n]=im);
   const weiss=im=>{if(im.w8)return im.w8;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);return im.w8=c;};
@@ -292,21 +333,22 @@ const Ritual=(()=>{
     g.setTransform(K,0,0,K,0,0);if(blende>.02){g.globalAlpha=Math.min(1,blende)*(OPT.wenig?.3:1);g.fillStyle=blendeC;g.fillRect(0,0,W,H);g.globalAlpha=1;}blende=Math.max(0,blende-dt*(blende>.6?2.4:3));ruck=Math.max(0,ruck-dt*14);}
 
   let start=p=>{ph=p;t=0;cam={z:1,x:W/2,y:H/2};if(p==='geheim'){for(const k of['hz0','hz1','hz2','hz3','rk0','rk1','rk2','rk3','rk4','zs','na','fa'])delete hall[k];P=[];ringe=[];blitze=[];scherben=[];blende=0;ruck=0;Klang.duck(3.4);}if(p==='auftritt'){P=[];ringe=[];blitze=[];blende=1.25;blendeC='#fff';const x=solo[si];Klang.play(x.r>=3?'legendaer':x.r===2?'episch':'enthuellt');}
-    if(p==='einschlag'){P=[];ringe=[];blitze=[];aufstellen();}if(p==='enthuellung'){warte=.25;P=[];}if(p==='gruppe'){ruf=null;box.querySelector('#rskip').hidden=true;}};
+    if(p==='einschlag'){P=[];ringe=[];blitze=[];aufstellen();}if(p==='gruppe'){fokus=null;const s=box.querySelector('#rskip');s.hidden=false;s.textContent='Weiter';unten=Math.ceil((cv.getBoundingClientRect().bottom-s.getBoundingClientRect().top)*DP/K)+1;}};
   function weiter(){if(eilig){if(eilig.length){solo=[eilig.shift()];return start('geheim');}eilig=null;P=[];ringe=[];blitze=[];return start('gruppe');}
-    if(L.length>1){hall['land0']=0;for(const k of Object.keys(hall))if(/^(land|ult|st|sf|neu|nf)\d/.test(k))delete hall[k];blende=.9;blendeC='#fff';return start('enthuellung');}ende();}
+    if(L.length>1){hall['land0']=0;for(const k of Object.keys(hall))if(/^(land|ult|st|sf|neu|nf)\d/.test(k))delete hall[k];blende=.9;blendeC='#fff';return start('schau');}ende();}
   function ende(){if(!an)return;an=false;lt=null;glut={};leute=[];box.hidden=true;P=[];sc=wi=null;const f=fertig;fertig=null;f&&f();}
   function bild(T){if(!an)return;requestAnimationFrame(bild);if(!tk(T))return;const dt=Math.min(.05,last?(T-last)/1000:0);last=T;t+=dt;uhr+=dt;
-    if(ph==='oeffnen'){oeffnen(dt);if(an&&ph==='oeffnen')ziehen();}else if(ph==='einschlag')einschlag(dt);else if(ph==='enthuellung')enthuellung(dt);else if(ph==='gruppe')gruppe(dt);else if(ph==='geheim')geheim(dt);else if(ph==='auftritt')auftritt(dt);if(an&&g)vorne(dt);}
-  function tipp(){if(!an)return;if(ph==='oeffnen'&&t>.25)start(L.length>1?'einschlag':best>3?'geheim':'auftritt');else if(ph==='geheim'){if(t>1)start('auftritt');}else if(ph==='tunnel'&&t>.3){blende=1.2;blendeC='#fff';start(L.length>1?'einschlag':'auftritt');}
-    else if(ph==='einschlag'&&t>.3){reihe.forEach(q=>{q.da=q.da||uhr;q.wach=q.wach||uhr;});start('enthuellung');}else if(ph==='enthuellung'){reihe.forEach(q=>{if(!q.auf&&q.r<3)q.auf=uhr;});warte=Math.min(warte,.05);}
-    else if(ph==='gruppe'){if(t>.6)ende();}else if(ph==='auftritt'){if(t<1.9){if(t>.45){t=1.95;for(let i=0;i<5;i++)hall['st'+si+i]=1;}}else weiter();}}
+    if(ph==='oeffnen'){oeffnen(dt);if(an&&ph==='oeffnen')ziehen();}else if(ph==='einschlag')einschlag(dt);else if(ph==='schau')schau(dt);else if(ph==='gruppe')gruppe(dt);else if(ph==='geheim')geheim(dt);else if(ph==='auftritt')auftritt(dt);if(an&&g)vorne(dt);}
+  function tipp(e){if(!an)return;if(ph==='oeffnen'&&t>.25)start(L.length>1?'einschlag':best>3?'geheim':'auftritt');else if(ph==='geheim'){if(t>1)start('auftritt');}else if(ph==='tunnel'&&t>.3){blende=1.2;blendeC='#fff';start(L.length>1?'einschlag':'auftritt');}
+    else if(ph==='einschlag'){if(t>.3){P=[];ringe=[];blitze=[];blende=.8;blendeC='#fff';start('schau');}}
+    else if(ph==='schau'){const G=schritte[sk],v=G&&(G.length-1)*TAKT+.3;if(G&&G[0].r<2)zs=zs<v?v:G.length*TAKT+HALT+.5;else zs=9;}
+    else if(ph==='gruppe'){if(fokus){if(uhr-fokusT>.2)fokus=null;return;}if(t<.6)return;const c=cv.getBoundingClientRect(),x=((e?.clientX??-1)-c.left)*DP/K,y=((e?.clientY??-1)-c.top)*DP/K,k=karten().find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h);if(k){fokus=k.q;fokusT=uhr;Klang.play('karte');}else if(!e||!e.clientX)ende();}else if(ph==='auftritt'){if(t<1.9){if(t>.45){t=1.95;for(let i=0;i<5;i++)hall['st'+si+i]=1;}}else weiter();}}
   // Überspringen führt zum Gruppenbild. Nur ein Secret, den man noch nicht gesehen hat, bekommt vorher seinen Auftritt (eilig = noch offene Secrets)
   let eilig=null;
-  function zumBild(){if(ph==='gruppe')return ende();if(!leute.length)aufstellen();const G=ph==='geheim'||eilig?[]:leute.filter(q=>q.r>3&&!q.auf);leute.forEach(q=>{q.da=q.da||uhr;q.wach=q.wach||uhr;q.auf=q.auf||uhr;});eilig=null;if(G.length){eilig=G;solo=[G.shift()];return start('geheim');}P=[];ringe=[];blitze=[];start('gruppe');}
+  function zumBild(){if(ph==='gruppe'){if(fokus){fokus=null;return;}return ende();}if(!leute.length)aufstellen();const G=ph==='geheim'||eilig?[]:leute.filter(q=>q.r>3&&!q.auf);leute.forEach(q=>{q.da=q.da||uhr;q.wach=q.wach||uhr;q.auf=q.auf||uhr;});eilig=null;if(G.length){eilig=G;solo=[G.shift()];return start('geheim');}P=[];ringe=[];blitze=[];start('gruppe');}
   // L = gezogene Helden {id,r,neu}
   function play(l,f,wo){L=l;fertig=f;tor=wo||HERO[l[0].id].f;best=Math.max(...l.map(x=>x.r));solo=l;si=0;leute=[];reihe=[];ruf=null;stufe=0;hall={};eilig=null;P=[];ringe=[];blitze=[];blende=0;ruck=0;last=0;uhr=0;an=true;
-    box=document.querySelector('#ritual');cv=document.querySelector('#rc');box.hidden=false;mass();box.onclick=tipp;const s=box.querySelector('#rskip');s.hidden=l.length<2;s.onclick=e=>{e.stopPropagation();zumBild();};
-    need(l.map(x=>x.id));l.forEach(x=>x.r>3&&GF[x.id]&&ladeGeheim(x.id));if(calm){if(l.length>1)zumBild();else{start('auftritt');t=1.95;}blende=0;}else{Klang.play('ritual');Klang.duck(1);start('oeffnen');}requestAnimationFrame(bild);}
+    box=document.querySelector('#ritual');cv=document.querySelector('#rc');box.hidden=false;mass();box.onclick=tipp;const s=box.querySelector('#rskip');s.hidden=l.length<2;s.textContent='Überspringen';fokus=null;s.onclick=e=>{e.stopPropagation();zumBild();};
+    need(l.map(x=>x.id));l.forEach(x=>x.r>3&&GF[x.id]&&ladeGeheim(x.id));if(calm){if(l.length>1){zumBild();t=9;}else{start('auftritt');t=1.95;}blende=0;}else{Klang.play('ritual');Klang.duck(1);start('oeffnen');}requestAnimationFrame(bild);}
   return{play,tipp,get an(){return an;},get ph(){return ph;},set ph(v){start(v);},get t(){return t;}};
 })();

@@ -327,3 +327,5 @@ textarea,input{-webkit-user-select:text;user-select:text}
 /* 28.12.2026: Chancen mit Sternen, Filter der Schmiede in den drei Farbstufen der Heldenkarten */
 .ch4.ch5{grid-template-columns:repeat(5,1fr)}.ch4 em{font-style:normal;display:flex;align-items:center;justify-content:center;gap:2px;height:16px;font-size:17px}.ch4 b{font-size:15px;color:#fff}.ch4 button{font-size:14px}.pw .btabs img.g40{max-width:100%;object-fit:contain}
 .selt button,.selt button.an{color:#fff;background:linear-gradient(#0c0a1a 0 36%,color-mix(in srgb,var(--c) 42%,#0c0a1a) 36% 66%,color-mix(in srgb,var(--c) 75%,#0c0a1a) 66%)}.selt button.an{box-shadow:inset 0 0 0 3px #fff}
+/* Wunschliste: zwei große Karten je Reihe, die Figur füllt die Karte */
+.wul{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wul .mini{height:186px}.wul .lv{font-size:18px}
