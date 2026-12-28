@@ -423,6 +423,8 @@ textarea,input{-webkit-user-select:text;user-select:text}
 .mini.gr3.erw .nn{background:#5a1220;color:#ffe9a8}.mini.gr3.erw.srahmen .nn{background:#2c1650;color:#fff}
 /* Secret-Items: Silberrahmen mit Amethysten, in den Ecken blitzt abwechselnd ein kleiner Stern auf */
 .item.sek{border-image:var(--ps) 16/16px;box-shadow:0 0 0 2px #050508,0 0 0 4px #a654ff,0 0 0 5px #050508}
+/* Beim Helden angelegt oder zur Auswahl: ohne die violette Linie */
+#sheet .item.sek{box-shadow:none}
 .glanz{position:absolute;inset:-13px;pointer-events:none;z-index:2}.glanz::before,.glanz::after{content:"";position:absolute;width:22px;height:22px;background:var(--fst) 0 0/88px 22px;image-rendering:pixelated;animation:glanz 3.2s steps(1) infinite}
 .glanz::before{right:0;top:0}.glanz::after{left:0;bottom:0;animation-delay:-1.6s}@keyframes glanz{0%,38%,100%{background-position:0 0;opacity:0}6%,30%{background-position:-22px 0;opacity:1}11%,25%{background-position:-44px 0;opacity:1}16%{background-position:-66px 0;opacity:1}}
 @media(prefers-reduced-motion:reduce){.glanz::before,.glanz::after{animation:none;opacity:0}}
