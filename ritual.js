@@ -136,7 +136,7 @@ const Ritual=(()=>{
         b.globalAlpha=Math.min(1,e*3);b.fillStyle='#ffffff';for(let j=2;j<h;j+=2){const w=bogen(Math.ceil(br/2),j);b.fillRect(x-w,y+j,w*2,2);}b.globalAlpha=.16*e;b.fillStyle=gold?'#ff9a2a':C;for(let j=0;j<H+RAND-y-h;j+=3){const w=Math.round(br*1.5+j*.42*e);b.fillRect(x-w,y+h+j,w*2,3);}b.globalAlpha=1;b.globalCompositeOperation='source-over';schein(b,x,y+h/2,40+90*e,C,1.3*e);}}
     // Ruhe: Aus dem Schwarz wird die Gruft sichtbar
     if(t<.8)decke(b,`rgba(0,0,0,${1-weich(t/.8)})`);ziehen(true);
-    if(v>VD){blende=.8;blendeC=sec?'#ffffff':C;naechster();}}
+    if(v>VD){licht[0]=ox+TUER[0];licht[1]=oy+(TUER[1]+TUER[2])/2;naechster();}}
   /* Ein einzelner Held: Die Kammer der Flamme. Ein Funke fällt in die kalte Schale, eine große Flamme schlägt hoch. Sie zeigt das Vorzeichen in ihrer Farbe
      (bei einem Secret erlischt sie erst und brennt dann weiß) und schießt als Säule nach oben, in ihr erscheint der Held als Statue */
   const ZUEND=.95,UM=2.05;
@@ -151,14 +151,21 @@ const Ritual=(()=>{
       // Säule aus Feuer: wächst aus der Schale nach oben, der Rand züngelt in ganzen Pixeln
       const h=Math.round((y+RAND+10)*hoch(Math.min(1,e*1.6)));b.globalCompositeOperation='lighter';for(const[m,c,a]of[[1,F[0],.5],[.68,C,.55],[.3,'#ffffff',.8]]){b.fillStyle=c;b.globalAlpha=a;for(let j=0;j<h;j+=2){const r=j/h,s=(fs*.8+e*e*24)*m*(1-r*r*.6)*Math.min(1,.55+j/40),z=2+r*4,l=Math.round(s+(Math.sin(j*.085-uhr*11)+Math.sin(j*.19-uhr*17)*.6)*z*m),q=Math.round(s+(Math.sin(j*.077-uhr*12+2)+Math.sin(j*.21-uhr*16+1)*.6)*z*m);if(l+q>0)b.fillRect(x-l,y+6-j,l+q,2);}}b.globalAlpha=1;b.globalCompositeOperation='source-over';schein(b,x,y-10,50+70*e,C,1.1*Math.min(1,e*2));
       for(let k=0;k<(OPT.wenig?1:3);k++)if(Math.random()<dt*40){const a=Math.random()*6.283,R=zu(40,110);P.push({x:x+Math.cos(a)*R,y:y+Math.sin(a)*R*.35,vx:-Math.cos(a)*R*1.6,vy:-Math.sin(a)*R*.5-zu(10,60),g:-40,l:.6,t:0,c:Math.random()<.5?C:'#ffffff',s:Math.random()<.3?2:1});}}
-    if(t<.6)decke(b,`rgba(0,0,0,${1-weich(t/.6)})`);ziehen(true);if(v>VD){blende=1;blendeC=sec?'#ffffff':C;naechster();}}
+    if(t<.6)decke(b,`rgba(0,0,0,${1-weich(t/.6)})`);ziehen(true);if(v>VD){licht[0]=x;licht[1]=y;naechster();}}
   const ROT=['#c81e34','#ff6a5c','#6e0c22'];
   // Zehn kleine Steine über dem Knopf zeigen, wer schon da war
   function perlen(){const n=reihe.length;if(n<2||n>10)return;reihe.forEach((q,i)=>{const x=Math.round(W/2+(i-(n-1)/2)*11),y=Math.round(H-unten-7),C=q.auf?STUFE[q.r]:ROH,k=q.auf?Math.max(0,1-(uhr-q.auf)*3):0;g.setTransform(K,0,0,K,0,0);for(const[r,c]of[[5+Math.round(k*3),'#0a0814'],[4+Math.round(k*3),C[0]],[2,C[1]]]){g.fillStyle=c;for(let j=-r;j<=r;j++)g.fillRect(x-(r-Math.abs(j)),y+j,(r-Math.abs(j))*2+1,1);}});}
 
   /* 4. Die Auftritte: Im Schrein seiner Fraktion steht der Held als Statue. Risse in der Farbe der Seltenheit, der Stein platzt ab, er erwacht. Secrets behalten ihre eigenen Szenen (geheim, auftritt) */
   const DAUER=r=>r>2?4.4:r>1?2.4:1.05,FARBZEIT=r=>r>2?1.4:r>1?.8:.3;
-  function naechster(){const q=eilig?eilig.shift():reihe[sk++];if(!q){if(L.length<2)return ende();eilig=null;P=[];ringe=[];blitze=[];return start('gruppe');}
+  // Übergang vom Fackelraum zum Podest: Das letzte Bild des Raums bleibt stehen, und aus dem Licht heraus öffnet sich in groben Pixeln ein Kreis auf den Schrein. Kein Blitz, kein Schwarz dazwischen
+  let ueb=null;const UEB=.75,licht=[0,0];
+  function halten(C){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);ueb={c,t:0,C,x:licht[0],y:licht[1]};blende=0;}
+  function oeffnen(dt){const q=ueb,s=4,e=Math.min(1,q.t/UEB),R=e*e*(3-2*e)*(Math.hypot(Math.max(q.x,W-q.x),Math.max(q.y,H-q.y))+3*s),F=[q.C,'#ffffff'];q.t+=dt;g.imageSmoothingEnabled=false;
+    const halb=(y,r)=>{const d=Math.abs(y+s/2-q.y);return d<r?Math.ceil(Math.sqrt(r*r-d*d)/s)*s:0;},X=Math.round(q.x/s)*s;
+    g.save();g.beginPath();for(let y=0;y<H;y+=s){const w=halb(y,R);if(!w)g.rect(0,y,W,s);else{g.rect(0,y,Math.max(0,X-w),s);g.rect(X+w,y,Math.max(0,W-X-w),s);}}g.clip();g.drawImage(q.c,0,0,W,H);g.restore();
+    if(R>s)for(let y=0;y<H;y+=s){let a=halb(y,R);for(let k=0;k<2;k++){const i=halb(y,R-(k+1)*s*1.5);g.fillStyle=F[k];g.globalAlpha=k?.95:1;if(a>i){g.fillRect(X-a,y,a-i,s);g.fillRect(X+i,y,a-i,s);}a=i;}}g.globalAlpha=1;if(q.t>=UEB)ueb=null;}
+  function naechster(){if((ph==='halle'||ph==='kammer')&&!calm)halten(best>3?'#c4cbe6':best===3?'#ffa024':'#a03cff');const q=eilig?eilig.shift():reihe[sk++];if(!q){if(L.length<2)return ende();eilig=null;P=[];ringe=[];blitze=[];if(!ueb&&!calm){licht[0]=W/2;licht[1]=H*.5;halten('#8f86c8');}return start('gruppe');}
     for(const k of Object.keys(hall))if(/^(land|ult|we|st|sf|neu|nf)\d/.test(k)||/^h_/.test(k))delete hall[k];if(solo[0]&&solo[0].r>3)Klang.music('beschwoerung');q.auf=uhr;solo=[q];geladen=0;P=[];start(q.r>3?'geheim':'held');}
   // Statue: die Figur als grauer Stein, einmal je Auftritt gebaut. Risse wachsen als Pixelwege, beim Aufbrechen fliegen die Stücke weg
   let steinC=null,steinR=null,steinT=null;const SB=260,SH=230,neuC=()=>{const e=document.createElement('canvas');e.width=SB;e.height=SH;return e;};
@@ -178,7 +185,7 @@ const Ritual=(()=>{
   const boden=()=>{const y=Math.round(Math.min(Math.max(H*.735,H*.62+44),H-unten-88));return[Math.round(Math.min(H*.62,y-26)),y];}; // Standhöhe des Helden, Oberkante des Namensbands
   function zeilen(s,p,w){g.font=`${Math.round(p*K)}px "Evermyth",monospace`;const z=[''];for(const x of s.split(' ')){const n=(z[z.length-1]+' '+x).trim();if(g.measureText(n).width>w*K&&z[z.length-1])z.push(x);else z[z.length-1]=n;}return z;}
   function held(dt){const q=solo[0],d=HERO[q.id],r=q.r,leg=r>2,C=FARBE[d.f],R=STUFE[r],X=W/2,[B,ty]=boden(),A=FARBZEIT(r),o=ORTE[d.f];
-    need([q.id]);if(!SHEET[bildId(q.id)]?.im&&(geladen+=dt)<4)t=0; // Figur noch nicht geladen: Es bleibt dunkel, bis sie da ist
+    need([q.id]);if(!SHEET[bildId(q.id)]?.im&&(geladen+=dt)<4)t=0;if(ueb&&ueb.t<.55)t=0; // Figur noch nicht geladen: Es bleibt dunkel, bis sie da ist
     const u=t-A,uu=(u-.35)/.95,ult=r>1&&uu>0&&uu<1;
     b.imageSmoothingEnabled=false;b.fillStyle='#07070f';b.fillRect(-RAND,-RAND,W+2*RAND,H+2*RAND);if(o.im){const m=Math.max(2,Math.ceil((W+2*RAND)/o.im.width));b.drawImage(o.im,Math.round(X-o.im.width*m/2),Math.round(B-o.fuss*m),o.im.width*m,o.im.height*m);}
     decke(b,`rgba(6,4,18,${u<0?.68:.68-.28*weich(u/.3)})`);schein(b,X,B-54,(leg?110:86)*(u<0?.35+.5*Math.max(0,t/A)**2:1),u<0?R[1]:leg?'#ffd76a':C[2],leg?1.2:.9);
@@ -195,7 +202,7 @@ const Ritual=(()=>{
     else{const an2=ult?'ult':'idle',fr=ult?uu:(uhr*.5)%1,w=1-u/.22;putSchatten(g,q.id,'idle',0,X,B,0,2/U);putFig(g,q.id,an2,fr,X,B,0,0,2/U);if(w>0){g.globalAlpha=w;putFig(g,q.id,an2,fr,X,B,0,1,2/U);g.globalAlpha=1;}g.setTransform(K,0,0,K,0,0);truemmer(X,B,u);}
     g.setTransform(K,0,0,K,0,0);if(r>1)bodenFx(g,d.f,X,B,u-.05,true);if(leg)wesen(g,d.f,X,B-6,u+.2,true,2,W/2);stoss(d.f,X,B,u,true);if(r>1&&u>0)element(g,d.f,X,B,uhr,true,{n:30,r:W*.44,h:190,tempo:1.1});
     if(leg&&!OPT.wenig&&u>=0&&u<.07){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W*K,H*K);g.globalCompositeOperation='source-over';g.setTransform(K,0,0,K,0,0);}
-    tafel(q,u-(r>1?.18:0),ty);perlen();if(t<.14){g.globalAlpha=1-t/.14;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=1;}if(L.length<2){if(u>1.6&&Math.sin(uhr*2.2)>-.6)schrift('Tippen zum Fortfahren',X*K,H*.955*K,'#aca3da',10*K);}else if(t>DAUER(r))naechster();}
+    tafel(q,u-(r>1?.18:0),ty);perlen();if(t<.14&&!ueb){g.globalAlpha=1-t/.14;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=1;}if(L.length<2){if(u>1.6&&Math.sin(uhr*2.2)>-.6)schrift('Tippen zum Fortfahren',X*K,H*.955*K,'#aca3da',10*K);}else if(t>DAUER(r))naechster();}
   // Seltenheit und Sterne oben, Name und Titel im Band, darunter ein Satz aus der Geschichte oder der Hinweis auf die Fusion. s = Sekunden seit der Name da ist
   function tafel(q,s,y){if(s<=0)return;const d=HERO[q.id],r=q.r,C=FARBE[d.f],X=W/2,h=46,e=weich(s/(r>1?.22:.1)),rx=(1-e)*W,np=Math.min(24,W*.9/Math.max(6,d.name.length)*1.7);
     g.fillStyle='#0a0814';g.fillRect(Math.round(rx),y-3,W,h+6);g.fillStyle=C[1];g.fillRect(Math.round(rx),y,W,h);g.fillStyle=C[0];g.fillRect(Math.round(rx),y+3,W,h-6);g.fillStyle=C[2];for(let i=0;i<5;i++)g.fillRect(Math.round(rx+(i*61+uhr*90)%(W+50)-50),y+(i*11)%h,34,1);
@@ -224,7 +231,7 @@ const Ritual=(()=>{
     if(q.n>1){g.fillStyle='#0a0814';g.fillRect(x+w-17,y-2,19,12);g.fillStyle=R[1];g.fillRect(x+w-16,y-1,17,10);g.fillStyle='#0a0814';g.fillRect(x+w-15,y,15,8);schrift('×'+q.n,(x+w-7.5)*K,(y+7.5)*K,'#fff',9*K);}
     if(q.neu)aufkleber('NEU',x+10,y+4,-.12,.5,ROT,1);}
   function gruppe(dt){const L2=stapel(),q=L2[0],d=HERO[q.id],sec=q.r>3&&GF[q.id]&&kulisse(q.id),C=sec?GF[q.id]:FARBE[d.f],R=STUFE[q.r],X=W/2,M=mitteY(),B=M-43,o=ORTE[d.f],n=reihe.length,neu=leute.filter(q=>q.neu).length;
-    if(!hall.gr){hall.gr=1;blende=.7;blendeC='#fff';Klang.play(best>=3?'sieg':'quest',{v:.8});}
+    if(!hall.gr){hall.gr=1;blende=ueb?0:.7;blendeC='#fff';Klang.play(best>=3?'sieg':'quest',{v:.8});}
     halle(()=>1.1,null);decke(b,'rgba(6,4,20,.66)');b.save();b.beginPath();b.rect(-RAND,-RAND,W+2*RAND,M+RAND);b.clip();
     if(sec)kulisseMalen(q.id,1);else if(o.im){b.imageSmoothingEnabled=false;b.drawImage(o.im,Math.round(X-o.im.width),Math.round(B-o.fuss*2),o.im.width*2,o.im.height*2);decke(b,'rgba(6,4,18,.36)');}
     schein(b,X,B-60,100,q.r>2?'#ffd76a':R[1],1);podest(b,q.r>3?'sec':d.f,X,B,2);podestKreis(b,q.r>3?'sec':d.f,X,B,2,uhr,C,1);element(b,d.f,X,B,uhr,false,{n:24,r:W*.44,h:B});b.restore();ziehen(true);
@@ -343,7 +350,7 @@ const Ritual=(()=>{
   function vorne(dt){kam();P=P.filter(p=>(p.t+=dt)<p.l);for(const p of P){p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;px(g,p.x,p.y,p.t>p.l*.7?1:p.s,p.c);}
     ringe=ringe.filter(q=>(q.t+=dt)<q.l);for(const q of ringe){const e=q.t/q.l,R=q.r*(1-(1-e)**3);oval(g,q.x,q.y,R,R*q.f,q.c,Math.max(1,Math.round(q.w*(1-e))),0,1,e>.6?5:0);}
     blitze=blitze.filter(q=>(q.t+=dt)<q.l);g.imageSmoothingEnabled=false;for(const q of blitze)blitzMalen(q);
-    g.setTransform(K,0,0,K,0,0);if(blende>.02){g.globalAlpha=Math.min(1,blende)*(OPT.wenig?.3:1);g.fillStyle=blendeC;g.fillRect(0,0,W,H);g.globalAlpha=1;}blende=Math.max(0,blende-dt*(blende>.6?2.4:3));ruck=Math.max(0,ruck-dt*14);}
+    g.setTransform(K,0,0,K,0,0);if(ueb)oeffnen(dt);if(blende>.02){g.globalAlpha=Math.min(1,blende)*(OPT.wenig?.3:1);g.fillStyle=blendeC;g.fillRect(0,0,W,H);g.globalAlpha=1;}blende=Math.max(0,blende-dt*(blende>.6?2.4:3));ruck=Math.max(0,ruck-dt*14);}
 
   let start=p=>{ph=p;t=0;cam={z:1,x:W/2,y:H/2};if(p==='geheim'){for(const k of['hz0','hz1','hz2','hz3','rk0','rk1','rk2','rk3','rk4','zs','na','fa'])delete hall[k];P=[];ringe=[];blitze=[];scherben=[];blende=0;ruck=0;Klang.duck(3.4);}if(p==='auftritt'){t=-.9;P=[];ringe=[];blitze=[];blende=1.25;blendeC='#fff';const x=solo[si];Klang.play(x.r>=3?'legendaer':x.r===2?'episch':'enthuellt');}
     if(p==='gruppe'){fokus=null;stapelL=null;reihe.forEach(q=>q.auf=q.auf||uhr);const s=box.querySelector('#rskip');s.hidden=false;s.textContent='Weiter';knopf();}};
@@ -361,8 +368,8 @@ const Ritual=(()=>{
   // Überspringen führt zum Ergebnis. Neue 5-Sterne-Helden und Secrets bekommen vorher trotzdem ihren Auftritt (eilig = wer davon noch fehlt)
   function zumBild(){if(ph==='gruppe'){if(fokus){fokus=null;return;}return ende();}if(!eilig){eilig=reihe.filter(q=>!q.auf&&(q.r>3||q.r===3&&q.neu));reihe.forEach(q=>{if(!eilig.includes(q))q.auf=q.auf||uhr;});}ringe=[];blitze=[];naechster();}
   // L = gezogene Helden {id,r,neu}
-  function play(l,f,wo){L=l;fertig=f;tor=wo||HERO[l[0].id].f;best=Math.max(...l.map(x=>x.r));solo=l;si=0;leute=[];reihe=[];ruf=null;hall={};eilig=null;da=[];stapelL=null;P=[];ringe=[];blitze=[];blende=0;ruck=0;last=0;uhr=0;an=true;
-    box=document.querySelector('#ritual');cv=document.querySelector('#rc');box.hidden=false;mass();box.onclick=tipp;const s=box.querySelector('#rskip');s.hidden=l.length<2;s.textContent='Überspringen';fokus=null;s.onclick=e=>{e.stopPropagation();zumBild();};
+  function play(l,f,wo){L=l;fertig=f;tor=wo||HERO[l[0].id].f;best=Math.max(...l.map(x=>x.r));solo=l;si=0;leute=[];reihe=[];ruf=null;hall={};eilig=null;da=[];stapelL=null;ueb=null;P=[];ringe=[];blitze=[];blende=0;ruck=0;last=0;uhr=0;an=true;
+    box=document.querySelector('#ritual');cv=document.querySelector('#rc');box.hidden=false;mass();licht[0]=W/2;licht[1]=H*.5;box.onclick=tipp;const s=box.querySelector('#rskip');s.hidden=l.length<2;s.textContent='Überspringen';fokus=null;s.onclick=e=>{e.stopPropagation();zumBild();};
     need(l.map(x=>x.id));l.forEach(x=>x.r>3&&GF[x.id]&&(ladeGeheim(x.id),ladeSiegel(x.id)));unten=28;aufstellen();if(l.length>1){knopf();l.forEach(x=>kopfB(x.id));}if(calm){if(l.length>1){zumBild();t=9;}else{start('auftritt');t=1.95;}blende=0;}else{const v=l.length>1;Klang.play('ritual',{v:v?.45:1});Klang.duck(1);start(v?'halle':'kammer');}requestAnimationFrame(bild);}
   return{play,tipp,get an(){return an;},get ph(){return ph;},set ph(v){start(v);},get t(){return t;}};
 })();
