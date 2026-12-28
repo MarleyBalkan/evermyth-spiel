@@ -53,3 +53,9 @@ elyrion:['Elyrion war nie geboren, er wurde versprochen. Als die Welt zum ersten
   skorpi:['Er schläft unter dem heißesten Sand und träumt von Schatten.','Karawanen folgen ihm, denn er kennt jede Quelle.'],
   kfalter:['Als der erste Regenbogen zerbrach, sammelte er die Splitter ein.','Er verteilt sie noch heute, einen Flügelschlag nach dem anderen.'],
 };
+// Ein kurzer Satz aus der Geschichte, für den Auftritt der 5-Sterne-Helden in der Zehner-Beschwörung
+const SPRUCH={vulkara:'Denn wer sonst sollte entscheiden, wann diese Welt brennt?',sereth:'Sie fordert den Tod zum Tanz auf und führt.',kaldrun:'Die Brücke schmolz, das Heer versank, der Ritter blieb.',
+abyssos:'In der Tiefe stellte jemand eine Frage. Abyssos war die Antwort.',thalyra:'Seither weht der Wind, wohin sie zeigt.',nautharion:'Unter seinem Gletscher schläft etwas. Es kennt seinen Namen.',
+altborke:'Der Boden bebt noch heute, wo er weint.',fenyra:'Nie wieder wird jemand an diesen Stein gebunden.',oryndel:'Er kennt jede Blume beim Namen und jede, die noch kommen wird.',
+nekra:'Den Tod nennt sie seither beim Vornamen.',morwenna:'Die Kinder schlafen. Morwenna aber sitzt wach und webt.',vargoth:'Seitdem ist er König über alles, was fällt.',
+solarius:'Drachen horten Gold, sagt man. Solarius hortet Sonnenaufgänge.',celestine:'Seitdem folgt ihr der Morgen, wohin sie auch geht.',raikan:'Niemand sah, wer gewann. Man hörte nur einen einzigen Schlag.'};

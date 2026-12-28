@@ -191,7 +191,7 @@ function jagdNachholen(){const J=S.jagd;if(!J||!J.at)return;const sec=Math.min(C
   for(let i=0;i<n;i++){const r=jagdLohn(S,J.k,J.l);g.gold+=r.gold;g.essenz+=r.essenz||0;L.push(...r.items);}J.n+=n;save();sfx(L.length?'legendaer':'truhe');
   modal(`<h2>Boss-Jagd</h2><p>Dein Team hat ${MOB[D.boss].name} in ${dur(sec)} ${fmt(n)}-mal besiegt.</p>${gain(g)}${L.length?`<p class="au">Seltene Boss-Beute!</p><div class="gear">${L.map(i=>itemTile(i)).join('')}</div>`:'<p class="mut">Diesmal war kein Boss-Teil dabei.</p>'}<button class="btn gold" data-a="closeModal">Einsammeln</button>`);}
 const tMain=takt();
-function loop(t){requestAnimationFrame(loop);if(!started||!tMain(t))return;const roh=last?Math.max(0,(t-last)/1000):0,dt=Math.min(.1,roh);last=t;clock+=dt;uhr=calm?0:clock;if((loop.c=(loop.c||0)+1)%6===0)coach();if(S.jagd){if(S.jagd.at&&now()-S.jagd.at>6e4)jagdNachholen();S.jagd.at=now();}if(!B){figuren();return;}const view=tab==='kampf';
+function loop(t){requestAnimationFrame(loop);if(!started||!tMain(t))return;const roh=last?Math.max(0,(t-last)/1000):0,dt=Math.min(.1,roh);last=t;clock+=dt;uhr=calm?0:clock;if((loop.c=(loop.c||0)+1)%6===0)coach();if(S.jagd){if(S.jagd.at&&now()-S.jagd.at>6e4)jagdNachholen();S.jagd.at=now();}if(Ritual.an)return;if(!B){figuren();return;}const view=tab==='kampf';
   const slow=cut2&&cut2.t<CUT-.15?.06:1;gdt=dt*S.speed*slow;acc+=gdt;let g=0;while(acc>=.05&&g++<12){acc-=.05;if(S.tut<3&&!view)continue;B.step(.05);if(view)events();else B.ev.length=0;}
   if(B.over){delay+=dt*S.speed;if(delay>1.3)finish();}
   figuren();if(view){bremse.mess(roh);drawArena(dt);if((loop.n=(loop.n||0)+1)%4===0)squadBars();}}
@@ -199,7 +199,8 @@ function loop(t){requestAnimationFrame(loop);if(!started||!tMain(t))return;const
 /* ---------- Ansichten ---------- */
 // Beute schwebt oben über den Figuren ein, nie vor der Truhe
 function beute(L){const e=$('#beute');if(!e)return;const d=document.createElement('div');d.innerHTML=`<small>Beute gefunden</small><p>${L.slice(0,3).map(i=>`<span style="color:${RAR[i.r].t}"><img src="${itemURL(i)}" alt="">${itemName(i)}</span>`).join('')}</p>`;e.replaceChildren(d);clearTimeout(beute.t);beute.t=setTimeout(()=>d.remove(),2600);}
-function toast(s){const t=$('#toast');t.classList.toggle('oben',tab==='kampf'&&!sheet&&$('#modal').hidden);t.textContent=s;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400);}
+// Während einer Beschwörung ruht der Kampf (loop), und Meldungen warten, bis sie vorbei ist
+function toast(s){if(Ritual.an){toast.spaeter=s;return;}const t=$('#toast');t.classList.toggle('oben',tab==='kampf'&&!sheet&&$('#modal').hidden);t.textContent=s;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400);}
 function top(){regenKeys(S);$('#top').innerHTML=RES.map(k=>`<div class="res" title="${RN[k]}">${ic(k)}<span>${fmt(S[k])}</span></div>`).join('')+`<button class="icb btn grau" data-a="optionen" aria-label="Einstellungen">${ic('zahnrad')}</button>`;nav();}
 const canTal=id=>S.heroes[id]&&talUsed(S.heroes[id])<Math.min(12,talPoints(S.heroes[id]));
 const canAw=id=>{const h=S.heroes[id];return !!h&&h.aw<5&&fKann(S,id);};
@@ -406,7 +407,7 @@ function wischen(el){if(tutAn())return;let x0=null,y0=0,dx=0,an=false;const z=el
   el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;if(!an&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-y0)){an=true;try{el.setPointerCapture(e.pointerId);}catch(q){}}if(an)z.style.transform=`translateX(${dx}px)`;});
   const aus=()=>{if(x0===null)return;x0=null;if(an&&Math.abs(dx)>45)return A.bwisch({d:dx<0?1:-1});z.style.transition='transform .15s';z.style.transform='';};el.addEventListener('pointerup',aus);el.addEventListener('pointercancel',aus);}
 // Beschwörung: Ritual mit eigener Musik, danach zurück zum Portal
-function reveal(L,fertig,wo=banner){Klang.music('beschwoerung');Ritual.play(L,()=>{tune();render();fertig&&fertig();},wo);}
+function reveal(L,fertig,wo=banner){Klang.music('beschwoerung');toast.spaeter='';$('#toast').classList.remove('on');Ritual.play(L,()=>{tune();render();fertig&&fertig();if(toast.spaeter){toast(toast.spaeter);toast.spaeter='';}},wo);}
 
 /* Wunschliste: bis zu drei Helden je Fraktion mit 4 oder 5 Sternen */
 // Im Fraktionstor nur die Helden dieser Fraktion, im Wandererruf und Legendenruf alle
