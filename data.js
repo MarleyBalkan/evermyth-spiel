@@ -126,17 +126,17 @@ const WERT={hp:'+# Leben',atk:'+# Angriff',def:'+# Verteidigung',spd:'+# Tempo',
 const SUBS={atkp:{n:'Angriff',s:'atk',v:.03},hpp:{n:'Leben',s:'hp',v:.03},defp:{n:'Verteidigung',s:'def',v:.04},spdp:{n:'Tempo',s:'spd',v:.02},crit:{n:'Krit-Chance',s:'crit',v:.015},cd:{n:'Krit-Schaden',s:'cd',v:.04}};
 const RINGMAIN=['atkp','hpp','spdp','crit','cd'];
 /* Gebiete */
-const REGION=[ // Je Welt 10 Stufen, die zehnte ist der Boss. m = Musik
-  {name:'Sonnenwiesen',m:'wiese',mobs:['eber','goblin'],elite:'dornwolf',boss:'orkherr'},
-  {name:'Korallenbucht',m:'kampf1',mobs:['hauer','qualle'],elite:'krabbo',boss:'leviathan'},
-  {name:'Pilzwald',m:'kampf2',mobs:['kaefer','schnapper'],elite:'morchel',boss:'faulmutter'},
-  {name:'Goldene Wüste',m:'wueste',mobs:['skorpi','mumie'],elite:'ignar',boss:'skorpionkoenig'},
-  {name:'Aschberge',m:'kampf0',mobs:['schleim','glutmaus'],elite:'cinna',boss:'magmakoloss'},
-  {name:'Frostgipfel',m:'frost',mobs:['yeti','eiswolf'],elite:'nerissa',boss:'frostkoloss'},
-  {name:'Friedhof der Könige',m:'kampf3',mobs:['spinne','schaedel'],elite:'klapper',boss:'totenrichter'},
-  {name:'Blütentempel',m:'blueten',mobs:['fuchs','laterne'],elite:'eschka',boss:'onifuerst'},
-  {name:'Himmelsinseln',m:'kampf4',mobs:['rahmen','lichtauge'],elite:'orin',boss:'sternfall'},
-  {name:'Kristallgrotte',m:'kristall',mobs:['kgolem','kfalter'],elite:'astra',boss:'kristalldrache'},
+const REGION=[ // Je Welt 10 Stufen, die zehnte ist der Boss. set = Sets, die hier fallen, m = Musik
+  {name:'Sonnenwiesen',set:['zorn','bollwerk'],m:'wiese',mobs:['eber','goblin'],elite:'dornwolf',boss:'orkherr'},
+  {name:'Korallenbucht',set:['runen'],m:'kampf1',mobs:['hauer','qualle'],elite:'krabbo',boss:'leviathan'},
+  {name:'Pilzwald',set:['dornen'],m:'kampf2',mobs:['kaefer','schnapper'],elite:'morchel',boss:'faulmutter'},
+  {name:'Goldene Wüste',set:['sonne'],m:'wueste',mobs:['skorpi','mumie'],elite:'ignar',boss:'skorpionkoenig'},
+  {name:'Aschberge',set:['raserei'],m:'kampf0',mobs:['schleim','glutmaus'],elite:'cinna',boss:'magmakoloss'},
+  {name:'Frostgipfel',set:['eis'],m:'frost',mobs:['yeti','eiswolf'],elite:'nerissa',boss:'frostkoloss'},
+  {name:'Friedhof der Könige',set:['blut'],m:'kampf3',mobs:['spinne','schaedel'],elite:'klapper',boss:'totenrichter'},
+  {name:'Blütentempel',set:['nacht'],m:'blueten',mobs:['fuchs','laterne'],elite:'eschka',boss:'onifuerst'},
+  {name:'Himmelsinseln',set:['falke'],m:'kampf4',mobs:['rahmen','lichtauge'],elite:'orin',boss:'sternfall'},
+  {name:'Kristallgrotte',set:['sturm'],m:'kristall',mobs:['kgolem','kfalter'],elite:'astra',boss:'kristalldrache'},
 ];
 const MOB={
   goblin:{name:'Goblin',role:'kaempfer',f:'wurzel'},eber:{name:'Keiler',role:'tank',f:'wurzel'},
@@ -185,7 +185,7 @@ for(const[id,r,title,skill,desc,ops]of[
   ['kfalter',0,'Der Farbenträger','Prismenstaub','3 Schüsse auf zufällige Gegner, je 80 % Schaden.',[{op:'dmg',to:'rand',n:3,m:.8}]]
 ])HERO[id]={name:MOB[id].name,title,f:MOB[id].f,role:MOB[id].role,r,skill,desc,ops,tier:1};
 const DUNGEON={
-  schmiede:{name:'Kolossschmiede',set:'magma',icon:'amboss',boss:'magmakoloss',adds:['schleim','schleim'],scene:4,desc:'Ausrüstung mit garantierter Mindest-Seltenheit'},
+  schmiede:{name:'Kolossschmiede',set:'magma',icon:'amboss',boss:'magmakoloss',adds:['schleim','schleim'],scene:4,desc:'Immer 1 Teil, oft 2. Ab Stufe 10 mindestens Episch'},
   gruft:{name:'Essenzgruft',set:'richter',icon:'essenz',boss:'totenrichter',adds:['spinne','schaedel','spinne'],scene:6,desc:'Viel Essenz zum Leveln'},
   mine:{name:'Kristallriff',set:'tiefe',icon:'kristall',boss:'leviathan',adds:['qualle','qualle'],scene:1,desc:'Kristalle beim ersten Sieg, danach Gold'},
 };
@@ -198,7 +198,7 @@ const QUESTS=[
   {t:'Besiege den ersten Boss (Stufe 10)',g:'kampf',f:s=>[s.stage-1,10],r:{kristall:600,schluessel:2}},
   {t:'Lerne 2 Talente',g:'helden',f:s=>[s.n.talent,2],r:{kristall:200}},
   {t:'Gewinne einen Dungeon',g:'dungeon',f:s=>[s.n.dungeon,1],r:{kristall:300}},
-  {t:'Werte ein Teil auf +5 auf',g:'schmiede',f:s=>[s.n.bestUp,5],r:{gold:3000}},
+  {t:'Werte ein Teil 5-mal auf',g:'schmiede',f:s=>[s.n.bestUp,5],r:{gold:3000}},
   {t:'Fordere den Splittertitan heraus',g:'dungeon',f:s=>[s.n.titan,1],r:{kristall:400}},
   {t:'Erreiche Stufe 21',g:'kampf',f:s=>[s.stage-1,20],r:{kristall:800,schluessel:3}},
   {t:'Sammle 10 verschiedene Helden',g:'portal',f:s=>[Object.keys(s.index).length,10],r:{kristall:800}},
