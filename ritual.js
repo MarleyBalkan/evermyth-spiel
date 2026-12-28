@@ -79,7 +79,7 @@ function mond(q,x,y,z,biss){const o=WB.mond;if(!o)return;const w=o.im.width,h=o.
 // wer = Fraktion oder Name des Secrets, u = Sekunden seit dem Erscheinen, z = Einheiten je Pixel, vorn = Teil vor dem Helden, RA = halbe Breite des Bildes
 function wesen(q,wer,X,B,u,vorn,z=1,RA=108){if(u<0)return;const s=(v,l)=>{v=Math.max(0,Math.min(1,v/l));return v*v*(3-2*v);};
   if(wer==='glut'){if(vorn)return;const e=s(u,.6),fl=Math.floor(u*(u<1.3?7:3))%2;q.save();q.beginPath();q.rect(X-400,B-600,800,600);q.clip();const ab=fl&&WB.phoenix2;wbild(q,ab?'phoenix2':'phoenix',0,X,B-(-30+e*122+(fl?2:-1))*z,z,0,.5,ab?.02:.283);q.restore();}
-  else if(wer==='flut'){if(vorn)return;/* Geisterwal: taucht hinter dem Helden aus der Tiefe auf und schwebt dort ruhig */const e=s(u,.9),y=B-(80*e-70*(1-e)+Math.round(Math.sin(u*1.3)*2))*z*.62;q.save();q.beginPath();q.rect(X-400,B-600,800,600+4*z);q.clip();wbild(q,'wal',0,X+Math.round(11-(1-e)*30+Math.sin(u*.8)*2)*z,y,z);for(let i=0;i<(OPT.wenig?6:16);i++){const v=(zf(i,57)+u*.35)%1;q.fillStyle=i%3?'#4cc4f5':'#dcfbff';q.fillRect(Math.round(X+(zf(i,58)*2-1)*52*z),Math.round(B-v*110*z),z,z);}q.restore();}
+  else if(wer==='flut'){if(vorn)return;/* Geisterwal: taucht hinter dem Helden aus der Tiefe auf und schwebt dort ruhig */const e=s(u,.9),y=B-(80*e-70*(1-e)+Math.round(Math.sin(u*1.3)*2))*z*.62;q.save();q.beginPath();q.rect(X-400,B-600,800,600+4*z);q.clip();wbild(q,'wal',0,X+Math.round(-9-(1-e)*30+Math.sin(u*.8)*2)*z,y,z);for(let i=0;i<(OPT.wenig?6:16);i++){const v=(zf(i,57)+u*.35)%1;q.fillStyle=i%3?'#4cc4f5':'#dcfbff';q.fillRect(Math.round(X+(zf(i,58)*2-1)*52*z),Math.round(B-v*110*z),z,z);}q.restore();}
   else if(wer==='wurzel'){const R=vorn?[[-41,9,.5,.5,1],[41,9,.62,.5,0]]:[[-46,2,0,1,0],[46,2,.1,1,1],[-25,-3,.3,.9,1],[25,-3,.4,.9,0]];for(const[x,y,d,h,m]of R){const e=s(u-d,.7)*h;if(e>0)wbild(q,'ranke',0,X+x*z,B+(y+(1-h)*0)*z,z,m,.5,h>.6?1:h,h>.6?1-e:h-e,h>.6?1:h);}}
   else if(wer==='grab'){const n=OPT.wenig?12:30;for(let i=0;i<n;i++){if((i%4===0)!==vorn)continue;const v=u*(.4+zf(i,71)*.16)-(i/n)*.75;if(v<0)continue;const e=v%1,a=-Math.PI*(.04+.92*zf(i,72+Math.floor(v)%7)),r=e*(RA*1.35+20*z),x=X+Math.cos(a)*r+Math.sin(u*4+i)*3*z,y=B-22*z+Math.sin(a)*r*1.25+Math.cos(u*5+i*2)*3*z;wbild(q,'fleder',[0,1,2,1][Math.floor(u*11+i)%4],x,y,z,i%2);}}
   else if(wer==='licht'){if(vorn)return;for(let k=0;k<7;k++){const o=[3,2,4,1,5,0,6][k],e=s(u-k*.07,.22);if(!e)continue;const w=(o-3)*26*Math.PI/180,r=(46+(1-e)*70+(Math.floor(u*2.5+k*.5)%2))*z;q.globalAlpha=e<.4?.5:1;wbild(q,'schwert',o,X+Math.sin(w)*r,B-46*z-Math.cos(w)*r,z);}q.globalAlpha=1;}
@@ -89,11 +89,11 @@ function wesen(q,wer,X,B,u,vorn,z=1,RA=108){if(u<0)return;const s=(v,l)=>{v=Math
 const BLI={};function stufenBild(name,C){const im=TON[name+'_im'];if(!im)return null;const k=name+C.join('');if(BLI[k])return BLI[k];const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),p=d.data,F=C.map(hexzahl);for(let i=0;i<p.length;i+=4){const s=Math.round(p[i]/85);if(!s)p[i+3]=0;else{const f=F[s-1];p[i]=f[0];p[i+1]=f[1];p[i+2]=f[2];}}g.putImageData(d,0,0);return BLI[k]=c;}
 
 const Ritual=(()=>{
-  const STUFE=[['#4c5a66','#c8d4dc'],['#1f58d0','#7fd0ff'],['#8420d0','#e29cff'],['#d87a08','#ffe680'],['#3c3c4a','#f6f6fc']],ROH=['#262244','#8d86c8'],AUF=[0,0,2.1,2.9,3.8],ENDE=[0,2.3,2.95,4.4,5.4],ZUEND=1.3; // Secrets: Schwarz und Weiß
+  const STUFE=[['#4c5a66','#c8d4dc'],['#1f58d0','#7fd0ff'],['#8420d0','#e29cff'],['#d87a08','#ffe680'],['#3c3c4a','#f6f6fc']],ROH=['#262244','#8d86c8']; // Secrets: Schwarz und Weiß
   STUFE[-1]=['#5a4028','#d8b088']; // 1 Stern, 0 = 2 Sterne. ROH = noch verhüllt
   const weich=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},hoch=t=>{t=Math.max(0,Math.min(1,t));return 1+2.7*(t-1)**3+1.7*(t-1)**2;},zu=(a,b)=>a+Math.random()*(b-a);
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let an=false,L=[],solo=[],si=0,ph='',t=0,last=0,box,cv,g,low,b,W,H,K,DP,best=1,fertig=null,P=[],ringe=[],blitze=[],leute=[],reihe=[],warte=0,ruf=null,blende=0,blendeC='#fff',ruck=0,sc=null,tk=takt(),tor='glut',stufe=0,hall={},uhr=0,cam={z:1,x:0,y:0},lt=null,glut={};
+  let an=false,L=[],solo=[],si=0,ph='',t=0,last=0,box,cv,g,low,b,W,H,K,DP,best=1,fertig=null,P=[],ringe=[],blitze=[],leute=[],reihe=[],warte=0,ruf=null,blende=0,blendeC='#fff',ruck=0,tk=takt(),tor='glut',hall={},uhr=0,cam={z:1,x:0,y:0},lt=null,glut={};
   const klang=(k,n,o)=>{if(hall[k])return;hall[k]=1;Klang.play(n,o);};
   const px=(q,x,y,s,c)=>{q.fillStyle=c;q.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s);};
   const funke=(x,y,n,C,v,o={})=>{if(OPT.wenig)n=Math.ceil(n*.35);for(let i=0;i<n;i++){const a=o.a!==undefined?o.a+zu(-.5,.5)*(o.br||1):zu(0,6.283),s=v*zu(.35,1);P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(o.auf||0),g:o.g??60,l:zu(.4,1)*(o.l||1),t:0,c:C[i%C.length],s:Math.random()<.45?2:1});}};
@@ -103,37 +103,10 @@ const Ritual=(()=>{
   function blitzMalen(q){const e=q.t/q.l,im=stufenBild('blitz',e<.3?['#ffffff','#ffffff','#ffffff']:e<.65?[q.c,q.c,'#ffffff']:[q.c,q.c,q.c]);if(!im)return;g.save();g.translate(q.x,0);if(q.li)g.scale(-1,1);if(e>.65)g.globalAlpha=e<.85?.75:.4;for(let y=q.y,k=0;y>0;y-=158,k++)g.drawImage(im,((q.n+k)%4)*40,0,40,160,-20,y-160,40,160);g.restore();}
   function linie(q,p,c,w){q.fillStyle=c;for(let i=1;i<p.length;i++){const[a,e]=p[i-1],[x,y]=p[i],n=Math.max(Math.abs(x-a),Math.abs(y-e))|0||1;for(let k=0;k<=n;k++)q.fillRect(Math.round(a+(x-a)*k/n-w/2),Math.round(e+(y-e)*k/n-w/2),w,w);}}
 
-  function mass(){const r=box.getBoundingClientRect();DP=Math.min(3,devicePixelRatio||1);K=Math.max(1,Math.round(r.width*DP/200));W=Math.ceil(r.width*DP/K);H=Math.ceil(r.height*DP/K);cv.width=W*K;cv.height=H*K;cv.style.width=W*K/DP+'px';cv.style.height=H*K/DP+'px';g=cv.getContext('2d');low=document.createElement('canvas');low.width=W+2*RAND;low.height=H+2*RAND;b=low.getContext('2d');b.translate(RAND,RAND);sc=schauplatz();GB={};lt=null;}
-  // Der Schauplatz: der Schrein der Fraktion, das Podest steht auf 62 % der Höhe. os = Maßstab, oy = Oberkante
-  let os=1,oy=0;
-  function schauplatz(){const o=ORTE[tor],im=o.im,B=Math.round(H*.62);if(!im){os=1;oy=B-o.fuss;return drawScene(9,W,H);}os=Math.max(1,W/im.width,B/o.fuss,(H-B)/(im.height-o.fuss));oy=Math.round(B-o.fuss*os);const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(im,Math.round((W-im.width*os)/2),oy,Math.round(im.width*os),Math.round(im.height*os));return c;}
-  const auf=()=>{const B=Math.round(H*.62);return[W/2,B-46,B];}; // Mitte der Lichtkugel, Boden
+  function mass(){const r=box.getBoundingClientRect();DP=Math.min(3,devicePixelRatio||1);K=Math.max(1,Math.round(r.width*DP/200));W=Math.ceil(r.width*DP/K);H=Math.ceil(r.height*DP/K);cv.width=W*K;cv.height=H*K;cv.style.width=W*K/DP+'px';cv.style.height=H*K/DP+'px';g=cv.getContext('2d');low=document.createElement('canvas');low.width=W+2*RAND;low.height=H+2*RAND;b=low.getContext('2d');b.translate(RAND,RAND);GB={};lt=null;}
   // Kamera: der Punkt (x,y) steht in der Bildmitte, ohne über den Rand zu schauen
   const kam=()=>{const z=cam.z,hx=W/2/z,hy=H/2/z,x=Math.max(hx,Math.min(W-hx,cam.x)),y=Math.max(hy,Math.min(H-hy,cam.y));g.setTransform(K*z,0,0,K*z,Math.round((W/2-x*z)*K),Math.round((H/2-y*z)*K));};
 
-  /* 1. Die Beschwörung: Die Kamera steht still, der Runenkreis zündet Ring für Ring, das Element der Fraktion strömt zusammen,
-     eine Lichtkugel wächst. Mit jeder Stufe schlägt sie in die nächste Farbe um, reißt auf und gibt die Helden frei. */
-  function oeffnen(dt){const[X,Y,B]=auf(),E=ENDE[Math.max(1,best)],F=FARBE[tor],ef=!FACTION[tor]?PODF[Math.floor(uhr*1.4)%5]:tor;let s=0;for(let i=1;i<=Math.max(1,best);i++)if(t>(i===1?ZUEND:AUF[i]))s=i;
-    const sog=Math.max(0,(t-E+.45)/.45),ran=weich(t/1.5);
-    if(s!==stufe){stufe=s;const C=STUFE[s];ring(X,Y,W*.75,C[1],{l:.6,w:5});ring(X,Y,W*.45,'#fff',{l:.4,w:2});ring(X,B,W*.6,C[1],{l:.7,f:.25,w:3});funke(X,Y,34+s*24,[C[1],'#fff',C[0]],110+s*45,{g:0});ruck=Math.max(ruck,3+s*2);blende=.45+s*.1;blendeC=s>1?C[1]:'#fff';hall.neu=uhr;for(let i=0;i<s;i++){const v=i%2?1:-1;blitz(X+v*W*.3,0,X+v*zu(.32,.46)*W,B+zu(-8,14),C[1]);}
-      Klang.play(s===1?'schild':s===2?'talent':s>3?'legendaer':'ulti_licht',{v:.85});if(s>1)Klang.play('tod_boss',{v:.35+s*.1});}
-    const wach=s>0,C=wach?STUFE[s===1?Math.min(1,best):s]:[F[1],F[2]],kr=weich((t-.25)/1.05),R=56;
-    for(const[i,z]of[[1,.45],[2,.75],[3,1.05]])if(t>z)klang('rk'+i,'karte',{v:.5+i*.12});
-    b.drawImage(sc,0,0);b.fillStyle=`rgba(5,5,18,${.5-.12*ran+.06*s})`;b.fillRect(0,0,W,H);
-    if(wach)schein(b,X,B-46,(70+s*16)*weich((t-ZUEND)/.3),C[1],1.2);
-    
-    // Das Element strömt aus allen Ecken zur Mitte
-    const strom=vorn=>{for(let i=0;i<70;i++){const u=(zf(i,41)+uhr*(.28+zf(i,42)*.3+s*.1+sog*.8))%1,a=i*2.4,r=(1-u)**1.5*W*(.5+zf(i,43)*.35)+3,x=X+Math.cos(a)*r,y=Y+(1-u)*(zf(i,44)-.35)*H*.42+Math.sin(a)*r*.3;if((Math.sin(a)>0)!==vorn||t<u*.5)continue;const c=i%4?F[2]:'#fff';px(b,x,y,u<.45?1:2,wach&&i%2?C[1]:c);if(u>.3)px(b,x+Math.cos(a)*4,y+Math.sin(a)*2,1,F[2]);}};
-    // Ab Legendär erscheint das Wesen des besten Helden: Phönix, Wellen, Ranken, Fledermäuse, Lichtschwerter oder das eigene Wesen eines Secrets
-    const top=L.reduce((a,x)=>x.r>a.r?x:a),wer=top.r>3?top.id:HERO[top.id].f,ud=s<3?-1:t-AUF[3];if(ud>=0){schein(b,X,B-84,90*weich(ud/.45),C[1],1.1);wesen(b,wer,X,B-4,ud,false,1,84);if(ud>.35&&!hall.bru){hall.bru=1;Klang.play('ulti_'+HERO[top.id].f,{v:.6});Klang.play('tod_boss',{v:.5});ruck=Math.max(ruck,8);ring(X,B-60,W*.8,C[1],{l:.5,w:4});ring(X,B-60,W*.5,'#fff',{l:.35,w:2});}}
-    podestG(b,tor,X,B,uhr*(1+s*.5),wach?[C[0],C[0],C[1],'#ffffff']:F,kr);element(b,ef,X,B,uhr*(1+s*.35),false,{n:34,r:R*1.1,h:150});strom(false);
-    // Der Beschwörungskristall steckt in voller Größe im Podest und füllt sich mit Licht, nichts wächst. Mit jeder Stufe zerspringt er und steht in der nächsten Farbe wieder da, ab Episch stehen kleine Kristalle daneben
-    const seit=uhr-(hall.neu??-9),dann=s<best?(s?AUF[s+1]:ZUEND)-t:E-t,riss=dann<.42?1:0,KC=wach?C:[F[1],F[2]],wk=weich((t-.45)/.75)*(wach?1:.62),zi=riss?(Math.floor(uhr*30)%2?1:-1):0,pu=.75+.15*Math.sin(uhr*(5+s*2));
-    {for(const[m,x,y,h]of[[2,-25,3,.62],[2,25,4,.55],[3,-43,7,.42],[3,43,6,.46]])if(s>=m)kristall(b,X+x,B+y,1,riss,KC,weich((t-AUF[m]-.05)/.25),h);
-      if(seit<.13)kristall(b,X,B+5,1,2,STUFE[Math.max(1,s-1)]);kristall(b,X+zi,B+5,1,riss,KC,wk*(seit<.2?weich(seit/.2):1));schein(b,X,Y,(26+s*9)*pu+sog*70,C[1],.9+s*.2);}
-    if(ud>=0)wesen(b,wer,X,B-4,ud,true,1,84);strom(true);element(b,ef,X,B,uhr*(1+s*.35),true,{n:34,r:R*1.1,h:150});
-    if(sog>0){klang('sog','magie_licht',{v:.8});b.globalAlpha=weich((sog-.75)/.25);b.fillStyle='#fff';b.fillRect(0,0,W,H);b.globalAlpha=1;ruck=Math.max(ruck,sog*4);}
-    if(t>E){ruck=7;blende=1.2;blendeC='#fff';start(best>3?'geheim':'auftritt');}}
   function kugeln(x,y,r,[k,m,a]){for(const[f,c,al]of[[1.7,a,.55],[1.3,m,1],[.8,k,1]]){b.globalAlpha=al;b.fillStyle=c;const R=r*f;for(let j=-Math.floor(R);j<=R;j++){const w=Math.sqrt(R*R-j*j);b.fillRect(Math.round(x-w),Math.round(y+j),Math.round(w*2),1);}}b.globalAlpha=1;}
 
   /* 3. Zehn Helden: Die Halle der Ewigen. In einer dunklen Gruft gehen zehn Feuerschalen an, vom Tor nach vorn.
@@ -143,10 +116,11 @@ const Ritual=(()=>{
      FEUER = Flammen [x, y, Größe] in der Reihenfolge, in der sie angehen, TUER = Mitte, Oberkante, Unterkante des Tors */
   const HALLE={an:null,aus:null,f:{}},FEUER=[[104,276,3],[136,276,3],[149,288,4],[92,289,4],[82,300,5],[159,299,5],[171,317,7],[70,318,7],[46,348,9],[195,346,9]],TUER=[120,148,286];let wolken=null;
   for(const[k,n]of[['an','halle'],['aus','halle_aus']])window.bild('fx/'+n+'.webp').then(im=>HALLE[k]=im).catch(()=>{});window.bild('fx/wolken.png').then(im=>wolken=im).catch(()=>{});
-  const RUHE=1.1,FALL=[0,.36,.62,.84,1.32,1.5,1.64,1.76,2.3,2.95],VOR=RUHE+FALL[9]+.55;
+  // Bei zehn Helden brennt ein Feuer je Held, bei einem laufen dieselben Feuer schneller durch
+  const FALL10=[0,.36,.62,.84,1.32,1.5,1.64,1.76,2.3,2.95];let RUHE=1.1,FALL=FALL10,VOR=4.6;
   let sk=0,da=[],fokus=null,fokusT=0,unten=28,geladen=0,eilig=null; // unten = so viel Platz braucht der Knopf
   const gefaerbt=(im,c)=>{const f=im.fb||(im.fb={});if(f[c])return f[c];const e=document.createElement('canvas');e.width=im.width;e.height=im.height;const x=e.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle=c;x.fillRect(0,0,e.width,e.height);return f[c]=e;};
-  function aufstellen(){leute=L.map((x,k)=>({...x,k,auf:0,los:Math.random()}));reihe=leute.slice().sort((p,q)=>p.r-q.r||p.los-q.los);sk=0;eilig=null;}
+  function aufstellen(){const z=L.length>1?1:.42;RUHE=z<1?.6:1.1;FALL=FALL10.map(x=>x*z);VOR=RUHE+FALL[9]+(z<1?.4:.55);leute=L.map((x,k)=>({...x,k,auf:0,los:Math.random()}));reihe=leute.slice().sort((p,q)=>p.r-q.r||p.los-q.los);sk=0;eilig=null;}
   const decke=(q,c)=>{q.fillStyle=c;q.fillRect(-RAND,-RAND,W+2*RAND,H+2*RAND);};
   // Halle in einer Feuerfarbe (null = das gemalte Orange)
   const halleBild=c=>{const im=HALLE.an;if(!c||!im)return im;if(HALLE.f[c])return HALLE.f[c];const e=document.createElement('canvas');e.width=im.width;e.height=im.height;const x=e.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='color';x.fillStyle=c;x.fillRect(0,0,e.width,e.height);return HALLE.f[c]=e;};
@@ -165,7 +139,7 @@ const Ritual=(()=>{
     b.drawImage(q0,ox,oy);return[ox,oy];}
   /* 1. bis 3.: Die Gruft liegt im Dunkeln. Zehn Feuerschalen gehen nacheinander an, die letzte nach einer Pause. Dann verrät das Feuer die Seltenheit:
      violett bis 4 Sterne, golden bei 5 Sternen. Bei einem Secret erlöschen alle auf einen Schlag, Stille, dann brennen sie weiß. Zum Schluss bricht Licht durch das Tor */
-  function feuerhalle(dt){const sec=best>3,gold=best===3,v=t-VOR,aus=sec?1:0,o=weich((v-aus)/.35),VD=sec?2.3:1.35,C=sec?'#dfe4ff':gold?'#ffa024':'#a03cff',F=sec?ROH:STUFE[Math.max(2,Math.min(3,best))];
+  function feuerhalle(dt){const sec=best>3,gold=best===3,v=t-VOR,aus=sec?1:0,o=weich((v-aus)/.35),VD=sec?2.3:L.length>1?1.35:1.1,C=sec?'#dfe4ff':gold?'#ffa024':'#a03cff',F=sec?ROH:STUFE[Math.max(2,Math.min(3,best))];
     const kraft=i=>{if(da[i]===undefined)return 0;const e=uhr-da[i],k=Math.min(1,e/.16)*(1+Math.max(0,.55-e)*.9);if(v<=0)return k;if(sec&&v<aus)return v<.1?1-v/.1:0;return(sec?Math.min(1,(v-aus)/.12):1)*(1+.45*o);};
     for(let i=0;i<10;i++)if(da[i]===undefined&&t>=RUHE+FALL[i]){da[i]=uhr;const[x,y,s]=FEUER[i],[ox,oy]=ort(),gr=i===9;ruck=Math.max(ruck,gr?6:1.5);funke(ox+x,oy+y,gr?34:10+s,['#ff9a3c','#ffe08a','#ff5a1c'],gr?120:50+s*4,{auf:50,g:60});Klang.play('magie_glut',{v:gr?.9:.35+s*.03});if(gr){Klang.play('ulti_glut',{v:.6});ring(ox+x,oy+y,W*.6,'#ffb45c',{l:.6,w:3});}}
     const[ox,oy]=halle(kraft,v>aus?C:null,dt);
@@ -183,7 +157,7 @@ const Ritual=(()=>{
 
   /* 4. Die Auftritte: Im Schrein seiner Fraktion steht der Held als Statue. Risse in der Farbe der Seltenheit, der Stein platzt ab, er erwacht. Secrets behalten ihre eigenen Szenen (geheim, auftritt) */
   const DAUER=r=>r>2?4.4:r>1?2.4:1.05,FARBZEIT=r=>r>2?1.4:r>1?.8:.3;
-  function naechster(){const q=eilig?eilig.shift():reihe[sk++];if(!q){eilig=null;P=[];ringe=[];blitze=[];return start('gruppe');}
+  function naechster(){const q=eilig?eilig.shift():reihe[sk++];if(!q){if(L.length<2)return ende();eilig=null;P=[];ringe=[];blitze=[];return start('gruppe');}
     for(const k of Object.keys(hall))if(/^(land|ult|we|st|sf|neu|nf)\d/.test(k)||/^h_/.test(k))delete hall[k];if(solo[0]&&solo[0].r>3)Klang.music('beschwoerung');q.auf=uhr;solo=[q];geladen=0;P=[];start(q.r>3?'geheim':'held');}
   // Statue: die Figur als grauer Stein, einmal je Auftritt gebaut. Risse wachsen als Pixelwege, beim Aufbrechen fliegen die Stücke weg
   let steinC=null,steinR=null,steinT=null;const SB=260,SH=230,neuC=()=>{const e=document.createElement('canvas');e.width=SB;e.height=SH;return e;};
@@ -220,7 +194,7 @@ const Ritual=(()=>{
     else{const an2=ult?'ult':'idle',fr=ult?uu:(uhr*.5)%1,w=1-u/.22;putSchatten(g,q.id,'idle',0,X,B,0,2/U);putFig(g,q.id,an2,fr,X,B,0,0,2/U);if(w>0){g.globalAlpha=w;putFig(g,q.id,an2,fr,X,B,0,1,2/U);g.globalAlpha=1;}g.setTransform(K,0,0,K,0,0);truemmer(X,B,u);}
     g.setTransform(K,0,0,K,0,0);if(r>1)bodenFx(g,d.f,X,B,u-.05,true);if(leg)wesen(g,d.f,X,B-6,u+.2,true,2,W/2);stoss(d.f,X,B,u,true);if(r>1&&u>0)element(g,d.f,X,B,uhr,true,{n:30,r:W*.44,h:190,tempo:1.1});
     if(leg&&!OPT.wenig&&u>=0&&u<.07){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W*K,H*K);g.globalCompositeOperation='source-over';g.setTransform(K,0,0,K,0,0);}
-    tafel(q,u-(r>1?.18:0),ty);perlen();if(t<.14){g.globalAlpha=1-t/.14;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=1;}if(t>DAUER(r))naechster();}
+    tafel(q,u-(r>1?.18:0),ty);perlen();if(t<.14){g.globalAlpha=1-t/.14;g.fillStyle='#000';g.fillRect(0,0,W,H);g.globalAlpha=1;}if(L.length<2){if(u>1.6&&Math.sin(uhr*2.2)>-.6)schrift('Tippen zum Fortfahren',X*K,H*.955*K,'#aca3da',10*K);}else if(t>DAUER(r))naechster();}
   // Seltenheit und Sterne oben, Name und Titel im Band, darunter ein Satz aus der Geschichte oder der Hinweis auf die Fusion. s = Sekunden seit der Name da ist
   function tafel(q,s,y){if(s<=0)return;const d=HERO[q.id],r=q.r,C=FARBE[d.f],X=W/2,h=46,e=weich(s/(r>1?.22:.1)),rx=(1-e)*W,np=Math.min(24,W*.9/Math.max(6,d.name.length)*1.7);
     g.fillStyle='#0a0814';g.fillRect(Math.round(rx),y-3,W,h+6);g.fillStyle=C[1];g.fillRect(Math.round(rx),y,W,h);g.fillStyle=C[0];g.fillRect(Math.round(rx),y+3,W,h-6);g.fillStyle=C[2];for(let i=0;i<5;i++)g.fillRect(Math.round(rx+(i*61+uhr*90)%(W+50)-50),y+(i*11)%h,34,1);
@@ -304,8 +278,8 @@ const Ritual=(()=>{
       if(far>0){const k=Math.max(1,Math.round(im.height*far));g.drawImage(im,0,im.height-k,im.width,k,x0,y0+h-k*z,w,k*z);if(far<1){g.fillStyle='#fff';g.fillRect(x0-6,Math.round(y0+h-k*z)-1,w+12,2);g.fillStyle=C[2];g.fillRect(x0-14,Math.round(y0+h-k*z)+1,w+28,1);}}
       if(far>0&&!hall.fa){hall.fa=1;Klang.play('legendaer');blende=.5;blendeC=C[2];ruck=7;funke(X,H*.55,70,[C[2],C[3],'#fff'],210,{g:30,l:1.3});for(let i=0;i<3;i++)ring(X,H*.5,W*(.6+i*.3),i%2?'#fff':C[2],{l:.6+i*.2,w:4});}}
     // Schwarze Balken und Schrift
-    const bal=weich(s/.5);g.fillStyle='#040406';g.fillRect(0,0,W,Math.round(bal*H*.07));const u0=H-bal*H*(1-UB);g.fillRect(0,u0,W,H-u0+1);g.fillStyle=C[2];g.globalAlpha=bal;g.fillRect(0,u0,W,1);g.globalAlpha=1;
-    const T=t<Z.farbe?'EIN SECRET ERWACHT':d.name.toUpperCase(),n=Math.floor((t-(t<Z.farbe?Z.riss+.5:Z.farbe+.1))*(t<Z.farbe?16:18));if(n>0)schrift(T.slice(0,n),X*K,H*(t<Z.farbe?.93:.915)*K,t<Z.farbe?C[3]:C[2],(t<Z.farbe?15:24)*K);if(t>Z.farbe+.7)schrift(d.title,X*K,H*.957*K,'#fff',11*K);
+    const bal=weich(s/.5);g.fillStyle='#040406';g.fillRect(0,0,W,Math.round(bal*H*.07));const ub=L.length>1?Math.min(H*UB,H-unten-58):H*UB,u0=H-bal*(H-ub);g.fillRect(0,u0,W,H-u0+1);g.fillStyle=C[2];g.globalAlpha=bal;g.fillRect(0,u0,W,1);g.globalAlpha=1;
+    const T=t<Z.farbe?'EIN SECRET ERWACHT':d.name.toUpperCase(),n=Math.floor((t-(t<Z.farbe?Z.riss+.5:Z.farbe+.1))*(t<Z.farbe?16:18));if(n>0)schrift(T.slice(0,n),X*K,(L.length>1?ub+(t<Z.farbe?34:28):H*(t<Z.farbe?.93:.915))*K,t<Z.farbe?C[3]:C[2],(t<Z.farbe?15:24)*K);if(t>Z.farbe+.7)schrift(d.title,X*K,(L.length>1?ub+47:H*.957)*K,'#fff',11*K);
     // Zum Schluss wird alles hell, dann steht der Kristall da
     if(t>Z.licht){const u=weich((t-Z.licht)/(Z.ende-Z.licht));g.globalAlpha=u;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.globalAlpha=1;ruck=Math.max(ruck,u*6);}
     if(t>Z.ende)start('auftritt');}
@@ -372,19 +346,19 @@ const Ritual=(()=>{
     if(p==='gruppe'){fokus=null;stapelL=null;reihe.forEach(q=>q.auf=q.auf||uhr);const s=box.querySelector('#rskip');s.hidden=false;s.textContent='Weiter';knopf();}};
   const knopf=()=>{unten=Math.ceil((cv.getBoundingClientRect().bottom-box.querySelector('#rskip').getBoundingClientRect().top)*DP/K)+1;};
   const weiter=()=>L.length>1?naechster():ende();
-  function ende(){if(!an)return;an=false;lt=null;glut={};leute=[];box.hidden=true;P=[];sc=wi=null;const f=fertig;fertig=null;f&&f();}
+  function ende(){if(!an)return;an=false;lt=null;glut={};leute=[];box.hidden=true;P=[];wi=null;const f=fertig;fertig=null;f&&f();}
   function bild(T){if(!an)return;requestAnimationFrame(bild);if(!tk(T))return;const dt=Math.min(.05,last?(T-last)/1000:0);last=T;t+=dt;uhr+=dt;
-    if(ph==='oeffnen'){oeffnen(dt);if(an&&ph==='oeffnen')ziehen();}else if(ph==='halle')feuerhalle(dt);else if(ph==='held')held(dt);else if(ph==='gruppe')gruppe(dt);else if(ph==='geheim')geheim(dt);else if(ph==='auftritt')auftritt(dt);if(an&&g)vorne(dt);}
-  function tipp(e){if(!an)return;if(ph==='oeffnen'&&t>.25)start(best>3?'geheim':'auftritt');else if(ph==='geheim'){if(t>1)start('auftritt');}
+    if(ph==='halle')feuerhalle(dt);else if(ph==='held')held(dt);else if(ph==='gruppe')gruppe(dt);else if(ph==='geheim')geheim(dt);else if(ph==='auftritt')auftritt(dt);if(an&&g)vorne(dt);}
+  function tipp(e){if(!an)return;if(ph==='geheim'){if(t>1)start('auftritt');}
     // Tippen: erst brennen alle Feuer, dann vom Vorzeichen zum ersten Helden, danach immer zum nächsten
     else if(ph==='halle'){if(t>.3&&t<VOR-.05){for(let i=0;i<10;i++)da[i]=da[i]??uhr;t=VOR;blende=.4;blendeC='#ffb45c';ruck=7;Klang.play('magie_glut');}else if(t>VOR+.3)naechster();}
-    else if(ph==='held'){if(t>.12)naechster();}
+    else if(ph==='held'){const a=FARBZEIT(solo[0].r);if(L.length<2&&t<a+1.6){if(t>.25)t=t<a?a:a+1.6;}else if(t>.12)naechster();}
     else if(ph==='gruppe'){if(fokus){if(uhr-fokusT>.2)fokus=null;return;}if(t<.6)return;const c=cv.getBoundingClientRect(),x=((e?.clientX??-1)-c.left)*DP/K,y=((e?.clientY??-1)-c.top)*DP/K,k=karten().find(k=>x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h);if(k){fokus=k.q;fokusT=uhr;Klang.play('karte');}else if(!e||!e.clientX)ende();}else if(ph==='auftritt'){if(L.length<2&&t<1.9){if(t>.45){t=1.95;for(let i=0;i<5;i++)hall['st'+si+i]=1;}}else if(L.length<2||t>.45)weiter();}}
   // Überspringen führt zum Ergebnis. Neue 5-Sterne-Helden und Secrets bekommen vorher trotzdem ihren Auftritt (eilig = wer davon noch fehlt)
   function zumBild(){if(ph==='gruppe'){if(fokus){fokus=null;return;}return ende();}if(!eilig){eilig=reihe.filter(q=>!q.auf&&(q.r>3||q.r===3&&q.neu));reihe.forEach(q=>{if(!eilig.includes(q))q.auf=q.auf||uhr;});}ringe=[];blitze=[];naechster();}
   // L = gezogene Helden {id,r,neu}
-  function play(l,f,wo){L=l;fertig=f;tor=wo||HERO[l[0].id].f;best=Math.max(...l.map(x=>x.r));solo=l;si=0;leute=[];reihe=[];ruf=null;stufe=0;hall={};eilig=null;da=[];stapelL=null;P=[];ringe=[];blitze=[];blende=0;ruck=0;last=0;uhr=0;an=true;
+  function play(l,f,wo){L=l;fertig=f;tor=wo||HERO[l[0].id].f;best=Math.max(...l.map(x=>x.r));solo=l;si=0;leute=[];reihe=[];ruf=null;hall={};eilig=null;da=[];stapelL=null;P=[];ringe=[];blitze=[];blende=0;ruck=0;last=0;uhr=0;an=true;
     box=document.querySelector('#ritual');cv=document.querySelector('#rc');box.hidden=false;mass();box.onclick=tipp;const s=box.querySelector('#rskip');s.hidden=l.length<2;s.textContent='Überspringen';fokus=null;s.onclick=e=>{e.stopPropagation();zumBild();};
-    need(l.map(x=>x.id));l.forEach(x=>x.r>3&&GF[x.id]&&ladeGeheim(x.id));if(l.length>1){knopf();aufstellen();l.forEach(x=>kopfB(x.id));}if(calm){if(l.length>1){zumBild();t=9;}else{start('auftritt');t=1.95;}blende=0;}else{const v=l.length>1;Klang.play('ritual',{v:v?.45:1});Klang.duck(1);start(v?'halle':'oeffnen');}requestAnimationFrame(bild);}
+    need(l.map(x=>x.id));l.forEach(x=>x.r>3&&GF[x.id]&&ladeGeheim(x.id));unten=28;aufstellen();if(l.length>1){knopf();l.forEach(x=>kopfB(x.id));}if(calm){if(l.length>1){zumBild();t=9;}else{start('auftritt');t=1.95;}blende=0;}else{const v=l.length>1;Klang.play('ritual',{v:v?.45:1});Klang.duck(1);start('halle');}requestAnimationFrame(bild);}
   return{play,tipp,get an(){return an;},get ph(){return ph;},set ph(v){start(v);},get t(){return t;}};
 })();

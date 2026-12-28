@@ -13,7 +13,7 @@ function newState(){
     items:[],nextItem:1,pity:0,frei:{basis:0,alle:0},chestT:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
     rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
     tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
-    n:{truhe:0,lvl:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{}};
+    n:{truhe:0,lvl:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
 }
 /* ---------- Heldeninventar: jeder beschworene Held ist ein eigenes Exemplar mit eigener Kennung, z. B. brandt~7 ---------- */
 const hid=u=>u?String(u).split('~')[0]:u; // Kennung -> Held in data.js
