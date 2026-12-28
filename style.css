@@ -330,9 +330,9 @@ textarea,input{-webkit-user-select:text;user-select:text}
 .ch4.ch5{grid-template-columns:repeat(5,1fr)}.ch4 em{font-style:normal;display:flex;align-items:center;justify-content:center;gap:2px;height:16px;font-size:17px}.ch4 b{font-size:15px;color:#fff}.ch4 button{font-size:14px}.pw .btabs img.g40{max-width:100%;object-fit:contain}
 .selt button,.selt button.an{color:#fff;background:linear-gradient(#0c0a1a 0 36%,color-mix(in srgb,var(--c) 42%,#0c0a1a) 36% 66%,color-mix(in srgb,var(--c) 75%,#0c0a1a) 66%)}.selt button.an{box-shadow:inset 0 0 0 3px #fff}
 /* Wunschliste: kleine Kopfbilder mit Namen, Rahmen in der Farbe der Seltenheit */
-.wul{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 7px;margin-top:8px}
+.wul{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 7px;margin-top:8px}
 .wk{position:relative;display:grid;gap:3px;color:#fff;min-width:0;padding:0;background:none;border:0}.wk img{width:100%;aspect-ratio:1;object-fit:cover;image-rendering:pixelated;border:3px solid var(--rc);box-shadow:0 0 0 2px #05030c;background:linear-gradient(#0c0a1a,color-mix(in srgb,var(--fb) 60%,#0c0a1a))}
-.wk b{font-size:14px;line-height:1;text-align:center;white-space:nowrap;letter-spacing:-.03em;color:#cfc8e4}.wk.an2 img{border-color:var(--good);box-shadow:0 0 0 2px #05030c,0 0 0 4px var(--good)}.wk.an2 b{color:var(--good)}
+.wk b{font-size:13px;line-height:1;text-align:center;white-space:nowrap;letter-spacing:-.03em;color:#cfc8e4}.wk.an2 img{border-color:var(--good);box-shadow:0 0 0 2px #05030c,0 0 0 4px var(--good)}.wk.an2 b{color:var(--good)}
 .wk.an2::after{content:"✓";position:absolute;right:-3px;top:-4px;width:22px;height:22px;display:grid;place-items:center;background:var(--good);color:#06210f;font-size:17px;box-shadow:0 0 0 2px #05030c}
 /* Goldener Pfeil: Hier kann ein Held oder das Team stärker werden */
 .hoch{position:absolute;top:-10px;right:-7px;width:20px;height:20px;z-index:2;pointer-events:none;filter:drop-shadow(2px 0 0 #0a0814) drop-shadow(-2px 0 0 #0a0814) drop-shadow(0 2px 0 #0a0814) drop-shadow(0 -2px 0 #0a0814)}.hoch::before{content:"";position:absolute;inset:0;background:linear-gradient(#ffe08a 50%,#dba52f 50%);clip-path:polygon(43% 0,57% 0,57% 14%,72% 14%,72% 29%,86% 29%,86% 43%,100% 43%,100% 57%,72% 57%,72% 100%,28% 100%,28% 57%,0 57%,0 43%,14% 43%,14% 29%,28% 29%,28% 14%,43% 14%)}
@@ -363,11 +363,11 @@ textarea,input{-webkit-user-select:text;user-select:text}
 .wlohn{grid-template-columns:minmax(0,1fr)}.btn[data-a=junk],.btn[data-a=bagg]{flex:1 1 auto}
 @media(max-width:380px){.btn[data-a=junk],.btn[data-a=bagg]{font-size:14px;padding-left:2px;padding-right:2px}}
 /* Fusion bis +5, Material wählen, Secret-Teile, Item-Index */
-.item.f5::after{content:"";position:absolute;inset:-10px;box-shadow:inset 0 0 0 2px #ffe08a,inset 0 0 0 4px #8a5a18,0 0 8px 1px rgba(255,200,90,.75);pointer-events:none;animation:edel 3.6s ease-in-out infinite}@keyframes edel{0%,100%{opacity:.62}50%{opacity:1}}
+
 .fbal{position:relative;height:26px;margin-top:8px;background:#0c0a18;box-shadow:0 0 0 2px #0a0814,0 0 0 3px #4a4470;overflow:hidden}.fbal i{position:absolute;left:0;top:0;bottom:0;background:var(--c);opacity:.6}.fbal span{position:relative;display:block;text-align:center;font-size:15px;line-height:26px;color:#fff;text-shadow:var(--o)}
 .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;margin:8px 0;max-height:190px;overflow-y:auto;padding:3px}.mats .item{opacity:.55}.mats .item.an{opacity:1;outline:3px solid #ffd76a}.mats .item b{position:absolute;right:-7px;bottom:-7px;background:#dba52f;color:#1a1020;width:19px;height:19px;font-size:15px;line-height:19px;text-align:center}.mats .item .sl{position:absolute;left:-7px;top:-7px;width:20px;height:20px}
 .gear.frg{display:flex;justify-content:center;gap:12px;width:100%}.gear.frg .item{width:72px;flex:none}
-.f5s{position:relative;width:240px;height:190px;display:grid;place-items:center;overflow:hidden;background:#120b20;box-shadow:0 0 0 3px #0a0814,0 0 0 5px #8a5a18}.f5s>.item{width:104px;animation:f5da 1.5s steps(8) both}.f5s>.item.f5::after{animation:f5r .5s 1.5s both,edel 3.6s 2s ease-in-out infinite}.f5s>.item img.s{width:96px!important;height:96px!important}.f5s>i{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px;border:4px solid #ffb84a;opacity:0;animation:f5w .4s steps(6)}.f5s>i:nth-of-type(1){animation-delay:.25s}.f5s>i:nth-of-type(2){animation-delay:.67s}.f5s>i:nth-of-type(3){animation-delay:1.09s;border-color:#fff3b0}
+.f5s{position:relative;width:240px;height:190px;display:grid;place-items:center;overflow:hidden;background:#120b20;box-shadow:0 0 0 3px #0a0814,0 0 0 5px #8a5a18}.f5s>.item{width:104px;animation:f5da 1.5s steps(8) both}.f5s>.item img.s{width:96px!important;height:96px!important}.f5s>i{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px;border:4px solid #ffb84a;opacity:0;animation:f5w .4s steps(6)}.f5s>i:nth-of-type(1){animation-delay:.25s}.f5s>i:nth-of-type(2){animation-delay:.67s}.f5s>i:nth-of-type(3){animation-delay:1.09s;border-color:#fff3b0}
 .f5s .ham{position:absolute;bottom:4px;right:8px;width:44px;height:44px;image-rendering:pixelated}@keyframes f5da{0%,16%{filter:brightness(1)}18%{filter:brightness(2.4)}30%,44%{filter:brightness(1.1)}46%{filter:brightness(2.4)}58%,72%{filter:brightness(1.2)}74%{filter:brightness(3)}100%{filter:none}}@keyframes f5r{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}@keyframes f5w{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.2)}}
 .selt:has(:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}.selt:has(:nth-child(6)) button{font-size:12px}
 .sch{display:flex;align-items:center;gap:6px;color:#d8d8e4}.sch img{width:20px;height:20px;image-rendering:pixelated}
@@ -422,9 +422,7 @@ textarea,input{-webkit-user-select:text;user-select:text}
 .mini.erw .stars.kl img{filter:hue-rotate(-46deg) saturate(1.7)!important}.mini.erw.srahmen .stars.kl img{filter:sepia(1) hue-rotate(215deg) saturate(3.2)!important}
 .mini.gr3.erw .nn{background:#5a1220;color:#ffe9a8}.mini.gr3.erw.srahmen .nn{background:#2c1650;color:#fff}
 /* Secret-Items: Silberrahmen mit Amethysten, in den Ecken blitzt abwechselnd ein kleiner Stern auf */
-.item.sek{border-image:var(--ps) 16/16px;box-shadow:0 0 0 2px #050508,0 0 0 4px #a654ff,0 0 0 5px #050508}
-/* Beim Helden angelegt oder zur Auswahl: ohne die violette Linie */
-#sheet .item.sek{box-shadow:none}
+.item.sek{border-image:var(--ps) 16/16px;box-shadow:0 0 0 2px #050508}
 .glanz{position:absolute;inset:-13px;pointer-events:none;z-index:2}.glanz::before,.glanz::after{content:"";position:absolute;width:22px;height:22px;background:var(--fst) 0 0/88px 22px;image-rendering:pixelated;animation:glanz 3.2s steps(1) infinite}
 .glanz::before{right:0;top:0}.glanz::after{left:0;bottom:0;animation-delay:-1.6s}@keyframes glanz{0%,38%,100%{background-position:0 0;opacity:0}6%,30%{background-position:-22px 0;opacity:1}11%,25%{background-position:-44px 0;opacity:1}16%{background-position:-66px 0;opacity:1}}
 @media(prefers-reduced-motion:reduce){.glanz::before,.glanz::after{animation:none;opacity:0}}

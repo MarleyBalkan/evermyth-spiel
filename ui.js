@@ -53,7 +53,7 @@ function newFight(){fx=[];spiele=[];nums=[];rings=[];cut2=null;nacht=null;if(!TM
   else B=new Battle(teamUnits(S),stageFoes(fightStage()));B.auto=S.auto;delay=0;sek.length=0;if(B.u.some(q=>['i_mond','i_orakel','i_mantel','i_spiegel'].some(k=>q.keys?.[k])))secLad();if(S.test?.gott)B.u.forEach(u=>{if(!u.side)u.gott=1;});if(S.test?.kill)B.u.forEach(u=>{if(u.side&&!u.titan)u.cur=1;});need(B.u.map(bi));if(tab==='kampf'&&!special?.jagd&&B.u.some(u=>u.boss))sfx('boss');squad();hud();tune();}
 const SCOL={glut:'#ff9a3c',flut:'#6fd6f5',wurzel:'#b6ec55',grab:'#d49aff',licht:'#ffe27a',sec:'#ffffff'},SCOL2={glut:'#8a1c1c',flut:'#164a94',wurzel:'#245c2c',grab:'#4a2088',licht:'#94561a',sec:'#3c3c48'},fxf=u=>u.f,SCF={glut:4,flut:1,wurzel:2,grab:6,licht:8};
 // Klang der Basisangriffe je Figur; wer fehlt, zaubert
-const ART={kaldrun:'wucht',thalyra:'hieb',nautharion:'wucht',fenyra:'kralle',vargoth:'wucht',raikan:'hieb',nyxaria:'hieb',elyrion:'hieb',brandt:'hieb',ignar:'wucht',krabbo:'wucht',nerissa:'hieb',dornwolf:'kralle',altborke:'wucht',klapper:'hieb',moros:'hieb',orin:'wucht',astra:'hieb',cinna:'schuss',eschka:'bogen',goblin:'hieb',eber:'wucht',hauer:'wucht',kaefer:'wucht',schnapper:'kralle',skorpi:'kralle',mumie:'wucht',schleim:'kralle',eiswolf:'kralle',yeti:'wucht',spinne:'kralle',fuchs:'kralle',rahmen:'hieb',kgolem:'wucht',orkherr:'wucht',leviathan:'wucht',faulmutter:'kralle',skorpionkoenig:'kralle',magmakoloss:'wucht',frostkoloss:'wucht',totenrichter:'hieb',onifuerst:'wucht',kristalldrache:'kralle',splittertitan:'wucht'};
+const ART={kaldrun:'wucht',thalyra:'hieb',nautharion:'wucht',fenyra:'kralle',vargoth:'wucht',raikan:'hieb',nyxaria:'hieb',elyrion:'hieb',brandt:'hieb',ignar:'wucht',krabbo:'wucht',nerissa:'hieb',dornwolf:'kralle',altborke:'wucht',klapper:'hieb',moros:'hieb',orin:'wucht',astra:'hieb',selka:'schuss',bromm:'wucht',isolde:'wucht',cinna:'schuss',eschka:'bogen',goblin:'hieb',eber:'wucht',hauer:'wucht',kaefer:'wucht',schnapper:'kralle',skorpi:'kralle',mumie:'wucht',schleim:'kralle',eiswolf:'kralle',yeti:'wucht',spinne:'kralle',fuchs:'kralle',rahmen:'hieb',kgolem:'wucht',orkherr:'wucht',leviathan:'wucht',faulmutter:'kralle',skorpionkoenig:'kralle',magmakoloss:'wucht',frostkoloss:'wucht',totenrichter:'hieb',onifuerst:'wucht',kristalldrache:'kralle',splittertitan:'wucht'};
 const fern=u=>u.role==='schuetze'||u.role==='heiler',sanft=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const mitte=u=>u.boss?hoch(u)*.45:18;
 function burst(x,y,c,n=8,sp=32){if(OPT.wenig)n=Math.ceil(n*.35);for(let i=0;i<n;i++){const a=Math.random()*6.28,v=sp*(.4+Math.random());fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-12,g:70,l:.3+Math.random()*.35,t:0,c:Math.random()<.3?'#ffffff':c,s:Math.random()<.4?2:1});}}
@@ -63,10 +63,11 @@ const wirk=(n,f,x,y,o={})=>OPT.wenig&&(n==='treffer'||n==='ulti')&&spiele.filter
 const sek=[];
 // Gemalte Bilder in fx/secf.png (werkzeuge/mal20.py, bau20.py), 1 Bildpunkt = 1 Figurenpixel. Alles springt in ganzen Pixeln und wenigen Bildern, wie die Figuren
 // mond: Ein Mondwolf jagt durch die Gegner · orakel: Das Auge öffnet sich und lädt den Helden auf · mantel: Der Sternenmantel schlägt um den Helden, weht 3 Sekunden hinter ihm und schließt sich wieder · spiegel: Der Held tritt aus dem Spiegel, dann zerspringt er
+const SZB={oben:[0,464,216,95],unten:[0,559,216,85],auge:[0,644,150,123],spiegel:[216,464,84,138],glas:[20,29,44,92]}; // Lage in secf.png, gebaut von werkzeuge/bau25.py
 const SECF={auge:[0,84,80],biss:[80,84,84],spiegel:[164,84,100],mantel:[264,100,100]};let secBild=null;const secLad=()=>secBild||(secBild=window.bild('fx/secf.png').then(b=>secBild=b,()=>secBild=null),null);
 function secPut(g,n,i,x,y,li,z=1){const b=secLad();if(!b||!b.width)return;const[Y,w,h]=SECF[n],r=v=>Math.round(v*2)/2,W=w/2*z,H=h/2*z;g.save();g.translate(r(x),r(y));if(li)g.scale(-1,1);g.drawImage(b,i*w,Y,w,h,-r(W/2),-r(H/2),W,H);g.restore();}
 const block=(g,x,y,s,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),s,s);};
-function sekMalen(g,dt,hinten){for(let i=sek.length-1;i>=0;i--){const q=sek[i],u=q.u;if(hinten){if(!nacht||q.k!=='mantel')q.t+=dt;if(q.k==='mantel'&&!nacht)clock2+=dt;if(q.t>q.l||u.dead||!B.u.includes(u)){sek.splice(i,1);continue;}}const[x,y]=pos(u),H=hoch(u),m=y-mitte(u),e=q.t/q.l,d=u.side?-1:1,st=Math.floor(q.t*12);g.save();
+function sekMalen(g,dt,hinten){for(let i=sek.length-1;i>=0;i--){const q=sek[i],u=q.u;if(hinten){if(!nacht)q.t+=dt;if(q.k==='mantel'&&!nacht)clock2+=dt;if(q.t>q.l||u.dead||!B.u.includes(u)){sek.splice(i,1);continue;}}const[x,y]=pos(u),H=hoch(u),m=y-mitte(u),e=q.t/q.l,d=u.side?-1:1,st=Math.floor(q.t*12);g.save();
   // Den Mantel selbst trägt der Held (mantelAn in drawUnit). Hier: Solange er schützt, ist auf dem Schlachtfeld Nacht, Mondlicht fällt auf den Träger, Treffer prallen als Sterne ab
   if(q.k==='mantel'&&hinten){const a=Math.min(1,q.t/.25,(q.l-q.t)/.4),R=Math.round;g.globalAlpha=.6*a;g.fillStyle='#070626';g.fillRect(-20,-20,LW+40,LH+40);for(let i=0;i<46;i++){g.globalAlpha=a*(Math.sin(clock*(2+i%5)+i)>-.3?.95:.3);g.fillStyle=i%3?'#8f8ae0':'#ffffff';g.fillRect((i*73+11)%LW|0,(i*41+7)%R(LH*.46),i%9?1:2,i%9?1:2);}
     for(const[w,al]of[[22,.10],[15,.12],[8,.14]]){g.fillStyle='#c4ccff';g.globalAlpha=al*a;for(let k=0;k<y;k+=4)g.fillRect(R(x-w*(.45+.55*k/y)),k,R(w*(.45+.55*k/y))*2,4);}for(const[rx,al]of[[30,.35],[22,.3]]){g.globalAlpha=al*a;g.fillStyle='#8f9aff';for(let k=-8;k<=8;k++){const w=R(rx*Math.sqrt(1-k*k/81));g.fillRect(R(x)-w,R(y)+k,w*2,1);}}g.globalAlpha=1;}
@@ -87,7 +88,7 @@ function events(){for(const e of B.ev){const u=e.u,[x,y]=pos(u),H=hoch(u),mid=y-
   if(e.e==='status'&&e.k==='stun')sfx('betaeubt');
   if(e.e==='text')nums.push({x,y:y-H*.9,s:e.s,c:'#fff3b0',z:1.2,t:0,l:1.1});
   // Fähigkeiten der Secret-Ausrüstung, jede mit eigenem Zeichen
-  if(e.e==='sec'){const Z={mond:['Mondbiss!','#c8b4ff'],orakel:['Orakel!','#7df0ff'],mantel:['Lange Nacht!','#9aa8ff'],spiegel:['Spiegelbild!','#ffffff']}[e.k];if(e.k==='mantel'&&!OPT.wenig&&!u.side&&!nacht){nacht={u,b:bi(u),t:0};cut2=null;sfx('tod_boss',{v:.6});}else nums.push({x,y:y-H-(e.k==='orakel'?40:e.k==='mantel'?26:8),s:Z[0],c:Z[1],z:1.35,t:0,l:1.4});sek.push({k:e.k,u,t:0,l:{mantel:3,mond:.85,orakel:1.3,spiegel:1.25}[e.k]});burst(x,mid,Z[1],10,50);sfx({mond:'wucht',orakel:'magie_licht',mantel:'schild',spiegel:'enthuellt'}[e.k],{v:.8});}
+  if(e.e==='sec'){const Z={mond:['Mondbiss!','#c8b4ff'],orakel:['Orakel!','#7df0ff'],mantel:['Lange Nacht!','#9aa8ff'],spiegel:['Spiegelbild!','#ffffff']}[e.k];if(szeneFrei(e.k,u)){szAt[e.k]=clock;nacht={k:e.k,l:SZENE[e.k][0],u,b:bi(u),t:0};cut2=null;sfx(SZENE[e.k][6],{v:.6});}else nums.push({x,y:y-H-(e.k==='orakel'?40:e.k==='mantel'?26:8),s:Z[0],c:Z[1],z:1.35,t:0,l:1.4});sek.push({k:e.k,u,t:0,l:{mantel:3,mond:.85,orakel:1.3,spiegel:1.25}[e.k]});burst(x,mid,Z[1],10,50);sfx({mond:'wucht',orakel:'magie_licht',mantel:'schild',spiegel:'enthuellt'}[e.k],{v:.8});}
   if(e.e==='revive'){u.an=null;burst(x,mid,'#7df2c0',34,60);rings.push({x,y:mid,r:38,t:0,l:.5,c:'#7df2c0'});nums.push({x,y:y-H*.8,s:'Auferstanden',c:'#7df2c0',z:1.2,t:0,l:1.2});sfx('belebt');}
   if(e.e==='die'){u.dt=0;burst(x,mid,SCOL[fxf(u)],u.boss?80:18,u.boss?90:44);sfx(u.boss?'tod_boss':'tod');if(u.boss&&!OPT.wenig)shake=8;}
   if(e.e==='cast'){u.an={k:'ult',t:.5};nums.push({x,y:y-H*.95,s:e.s,c:SCOL[fxf(u)],z:1.25,t:-.05,l:1.3});wirk('kreis',fxf(u),x,y,{l:1.1,flach:1,z:u.boss?1.6:1});burst(x,mid,SCOL[fxf(u)],16,60);sfx('ulti_'+u.f,{v:u.side?.7:1});if(!OPT.wenig)shake=Math.max(shake,4);
@@ -119,23 +120,102 @@ function stelle(u,dt){let[x,y]=pos(u);u.ph??=Math.random()*12;u.aus=0;if(u.dead)
   u.fl=Math.max(0,(u.fl||0)-dt);u.kb=Math.max(0,(u.kb||0)-gdt);const en=u.side===1,stun=!u.dead&&!!B.has(u,'stun'),[an,fr,k]=haltung(u,stun);
   x+=(u.lx||0)*k*(u.boss?.35:1);y+=(u.ly||0)*k*(u.boss?.2:1);if(u.kb>0&&an==='hit')x+=(en?1:-1)*3*u.kb/.36;
   if(B.wait>0)x+=(en?1:-1)*LW*.5*Math.max(0,B.wait-acc)/.9;else if(an==='run')x+=(delay-.5)*LW*1.15;const R=u.boss?1:.5;u.da=[Math.round(x/R)*R,Math.round(y/R)*R,an,fr,stun];} // Figuren rücken nur um ganze Figurenpixel
-/* Der Mantel der Langen Nacht sitzt am Helden: ganzer Stoff hinter ihm, vorn Kragen mit Mondspange und zwei Stoffbahnen, dazwischen ist er offen. Der Kragen liegt unter dem Kinn, also knapp
-   unter den Augen (FIG.au), dazu kommt der Versatz der Pose, so macht er jede Bewegung mit. Er fällt in .3 s von oben auf die Schultern und löst sich am Ende auf.
-   mantelSchnitt: ein Bild auf n Zeilen gekürzt (unter dem Kragen fallen Zeilen weg), vorn ausgeschnitten mit silberner Kante */
-const MANTEL=[56,65,51],MS={};function mantelSchnitt(b,f,n,vorn){const k=f+'.'+n+'.'+vorn;if(MS[k])return MS[k];const c=document.createElement('canvas');c.width=100;c.height=n;const g=c.getContext('2d'),m=MANTEL[f],x0=f?22:0;
-  for(let r=0;r<n;r++){const q=r<24?8+r:32+Math.floor((r-24)*58/(n-24));g.drawImage(b,f*100+x0,SECF.mantel[0]+q,100-x0,1,x0,r,100-x0,1);if(vorn&&r>19){const o=Math.round(Math.min(17,1+(r-19)*.62));g.clearRect(m-o,r,o*2,1);g.fillStyle='#aab4ee';g.fillRect(m-o-1,r,1,1);g.fillRect(m+o,r,1,1);}}return MS[k]=c;}
+/* Der Mantel der Langen Nacht weht ganz hinter dem Helden, vor ihm liegt nichts (Wunsch vom 28.12.2026). Er sitzt an den Schultern, also knapp unter den Augen (FIG.au), dazu kommt der Versatz der Pose */
 // Der große Umhang (mal24.py + bau24.py, in secf.png ab Zeile 364): groß 184 x 98 für die Szene, klein 116 x 62 im Kampf. Er weht: jede Spalte schwingt, außen am stärksten. auf = wie weit er offen ist
 const UMHANG={gross:[0,184,98,92,22],klein:[186,116,62,58,14]};function umhangMalen(g,n,X,Y,z,auf,kraft){const b=secLad();if(!b||!b.width)return;const[sx,w,h,mx,my]=UMHANG[n],s=2;for(let x=0;x<w;x+=s){const d=(x+s/2-mx)/mx,ad=Math.abs(d),dy=Math.round((Math.sin(clock2*7-ad*5)*5*ad*kraft+(1-auf)*26*ad-(n==='gross'?30:8)*ad*auf)),x0=Math.round((x-mx)*auf),x1=Math.round((x+s-mx)*auf);if(x1>x0)g.drawImage(b,sx+x,364,s,h,X+x0*z,Y+(dy-my)*z,(x1-x0)*z,h*z);}}
-let clock2=0;const kragenMalen=(g,X,Y,z,links)=>{const b=secLad();if(!b||!b.width)return;const c=mantelSchnitt(b,0,60,1);g.save();g.translate(X,Y);if(links)g.scale(-1,1);g.drawImage(c,28,0,56,24,-28*z,0,56*z,24*z);g.restore();};
-function mantelAn(u,hinten){const q=sek.find(q=>q.k==='mantel'&&q.u===u),F=FIG[bildId(bi(u))];if(!q||!F||nacht&&nacht.t<NACHT-.45)return;const[x,y,an,fr]=u.da,links=u.side===1,d=links?-1:1,s=links!==!!F.li?-1:1,[,vor,auf]=SHEET[bildId(bi(u))]?.po?bildplan(an,fr,F,u.takt):[0,0,0],[ex,ey]=augen(F),g=lx;
+let clock2=0;
+function mantelAn(u){const q=sek.find(q=>q.k==='mantel'&&q.u===u),F=FIG[bildId(bi(u))];if(!q||!F||nacht&&nacht.t<nacht.l-.45)return;const[x,y,an,fr]=u.da,links=u.side===1,d=links?-1:1,s=links!==!!F.li?-1:1,[,vor,auf]=SHEET[bildId(bi(u))]?.po?bildplan(an,fr,F,u.takt):[0,0,0],[ex,ey]=augen(F),g=lx;
   g.save();if(q.l-q.t<.3)g.globalAlpha=Math.ceil((q.l-q.t)/.1)/3;const X=Math.round(x*2+d*vor+s*(ex*.45-F.ax*.45))/2,Y=Math.round(y*2-auf-(F.ay-ey-8))/2;
-  if(hinten)umhangMalen(g,'klein',X,Y+3,.5,Math.min(1,.4+q.t*3),1);else kragenMalen(g,X,Y,.5,links);g.restore();}
+  umhangMalen(g,'klein',X,Y+3,.5,Math.min(1,.4+q.t*3),1);g.restore();}
 const augen=F=>{const A=F.au?.length?F.au:[[F.ax,F.y+(F.ay-F.y)*.36]];return[A.reduce((a,p)=>a+p[0],0)/A.length,Math.max(...A.map(p=>p[1]))];};
-/* Die Lange Nacht, die Szene zum Mantel (2,9 s, der Kampf steht still): Der tödliche Treffer blitzt auf, Nacht breitet sich vom Helden aus, ein riesiger Mond steigt hinter ihm hoch und zeigt nur seinen Umriss.
-   Seine Augen glühen auf, der Umhang fällt vom Himmel, schlägt wie Schwingen auf, und eine Welle aus Sternen bricht los. Gemalt auf NC in Figurenpunkten (1 Punkt = 1 Einheit) */
-const NACHT=2.9;let NC=null,NS=null;function nachtMalen(g,dt){const N=nacht,F=FIG[bildId(N.b)],R=Math.round;N.t+=dt;clock2+=dt;const t=N.t,u=N.u;if(t>=NACHT||!F){nacht=null;return;}
+/* Große Szenen der vier Secret-Teile. Der Kampf steht dabei still. Gemalt wird auf NC in Figurenpunkten (1 Punkt = 1 Einheit), dann blendet UEBER sie auf eigene Art ein und aus.
+   Der Mantel zeigt seine Szene immer, die anderen höchstens alle SZPAUSE Sekunden, dazwischen läuft nur die kurze Wirkung aus sekMalen: Der Mondbiss käme sonst alle paar Sekunden, der Blick vor jeder Welle.
+   SZENE: Dauer, Maler, Titel, Zeile darunter, deren Farbe, ab wann der Titel steht, erster Klang */
+const SZPAUSE=45,szAt={},SZENE={mantel:[2.9,(...a)=>malMantel(...a),'LANGE NACHT','Der Tod greift ins Leere','#b9b2ff',1.25,'tod_boss'],mond:[2.7,(...a)=>malMond(...a),'MONDBISS','Niemand wird verschont','#cdb0ff',1.4,'ulti_grab'],
+  orakel:[2.8,(...a)=>malOrakel(...a),'BLICK DES ORAKELS','Das Ende steht schon fest','#8ff2ff',1.25,'magie_licht'],spiegel:[3,(...a)=>malSpiegel(...a),'SPIEGELBILD','Zwei schlagen zu','#e6c8ff',1.6,'enthuellt']};
+const szeneFrei=(k,u)=>!OPT.wenig&&!u.side&&(!nacht||k==='mantel'&&nacht.k!=='mantel')&&(k==='mantel'||clock-(szAt[k]??-99)>SZPAUSE);
+let NC=null,NS=null;const leer=s=>{s.setTransform(1,0,0,1,0,0);s.globalAlpha=1;s.globalCompositeOperation='source-over';s.imageSmoothingEnabled=false;s.clearRect(0,0,LW+1,LH+1);};
+// Figur einfarbig oder getönt nach NS malen: a=1 ist ein reiner Umriss
+function umriss(s,b,an,fr,x,y,links,f,a){leer(s);putFig(s,b,an,fr,x,y,links,0,2);if(a>0){s.globalCompositeOperation='source-atop';s.globalAlpha=a;s.fillStyle=f;s.fillRect(0,0,LW+1,LH+1);s.globalAlpha=1;s.globalCompositeOperation='source-over';}}
+const stern4=(c,x,y,z,f)=>{c.fillStyle=f;c.fillRect(x-z,y,z*2+1,1);c.fillRect(x,y-z,1,z*2+1);},glut4=(c,F,X,B,links,f,l)=>{if(!F.au?.length)return;const s=links!==!!F.li?-1:1;for(const[px,py]of F.au){const x=X+s*(px-F.ax),y=B+py-F.ay;c.fillStyle=f;c.globalAlpha=.7*l;c.fillRect(x-Math.round(5*l),y,Math.round(10*l)+1,1);c.globalAlpha=1;c.fillStyle='#ffffff';c.fillRect(x,y,1,1);}};
+// Wie die Szene ins Bild kommt: [von,bis] je Zeile. mantel: Kreis aus dem Helden · mond: Zähne beißen von oben und unten zu · orakel: ein Auge geht auf · spiegel: Scherben fallen ins Bild
+function ueber(g,k,e,hx,hy){const R=Math.round;g.beginPath();if(e>=1){g.rect(-20,-20,LW+40,LH+40);return;}
+  if(k==='mond'){for(let x=0;x<LW;x+=3){const z=Math.abs((x/3|0)%10-5)*4,h=R((e*(LH/2+24)-z)/3)*3;if(h>0){g.rect(x,0,3,h);g.rect(x,LH-h,3,h);}}return;}
+  if(k==='spiegel'){for(let y=0,j=0;y<LH;y+=12,j++)for(let x=0,i=0;x<LW;x+=12,i++)if(((i*7+j*13+(i*j)%5*3)%17)/17<e*1.05)g.rect(x,y,12,12);return;}
+  if(k==='orakel'){const M=LH*.4,far=Math.max(M,LH-M)+4;for(let x=0;x<LW;x+=3){const d=(x-LW/2)/(LW*.5*(.25+e*1.6)),h=d*d<1?R(far*e*1.5*(1-d*d)/3)*3:0;if(h>0)g.rect(x,R(M)-h,3,h*2);}return;}
+  const far=Math.hypot(Math.max(hx,LW-hx),Math.max(hy,LH-hy))+6,r=e*far;for(let y=0;y<LH;y+=3){const d=Math.abs(y+1.5-hy);if(d<r){const w=R(Math.sqrt(r*r-d*d)/3)*3;g.rect(hx-w,y,w*2,3);}}}
+function szeneMalen(g,dt){const N=nacht,F=FIG[bildId(N.b)],k=N.k;if(!secLad()?.width&&(N.w=(N.w||0)+dt)<1.5)return;N.t+=dt;clock2+=dt;const t=N.t,u=N.u;if(t>=N.l||!F){nacht=null;return;}
   if(!NC||NC.width!==Math.ceil(LW)||NC.height!==Math.ceil(LH)){NC=document.createElement('canvas');NC.width=Math.ceil(LW);NC.height=Math.ceil(LH);NS=document.createElement('canvas');NS.width=NC.width;NS.height=NC.height;}
-  const c=NC.getContext('2d'),X=R(LW/2),B=R(LH*.5+46),[ex,ey]=augen(F),auf=t>1.05,knall=t-1.05,wackel=auf&&knall<.35?R((Math.random()-.5)*7*(1-knall/.35)):0;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false;
+  const c=NC.getContext('2d'),e=t<1?sanft((t-.1)/.35):1-sanft((t-N.l+.4)/.38);
+  if(t<.16){g.globalAlpha=t<.06?1:.5;g.fillStyle=t<.06?'#ffffff':{mantel:'#c4102c',mond:'#7a3cf0',orakel:'#23b8c8',spiegel:'#c85cf0'}[k];g.fillRect(-20,-20,LW+40,LH+40);g.globalAlpha=1;}if(e<=0)return;
+  c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false;SZENE[k][1](c,N,t,F,Math.round(LW/2),Math.round(LH*.5+46),NS.getContext('2d'));
+  const hx=Math.max(20,Math.min(LW-20,u.da?.[0]??LW/2)),hy=(u.da?.[1]??LH*.6)-18,rand={mantel:'#cfc8ff',mond:'#ffffff',orakel:'#ffe27a',spiegel:'#ffffff'}[k];
+  if(e<1){g.save();for(const[a,b]of[[-3,0],[3,0],[0,-3],[0,3]]){g.save();g.translate(a,b);ueber(g,k,e,hx,hy);g.restore();g.fillStyle=rand;g.fill();}g.restore();}
+  g.save();ueber(g,k,e,hx,hy);g.clip();g.imageSmoothingEnabled=false;g.drawImage(NC,0,0);g.restore();}
+const szBild=(c,n,x,y,z=1,li)=>{const b=secLad(),[sx,sy,w,h]=SZB[n];if(!b||!b.width)return;c.save();c.translate(Math.round(x),Math.round(y));if(li)c.scale(-1,1);c.drawImage(b,sx,sy,w,h,-Math.round(w/2*z),0,w*z,h*z);c.restore();};
+const ruettel=(k,l,s)=>k>0&&k<l?Math.round((Math.random()-.5)*s*(1-k/l)):0;
+/* Mondbiss: Über dem Helden steht der volle Mond. Ein Schattenwolf, größer als der Himmel, reißt das Maul auf und beißt zu. Danach fehlt dem Mond ein Stück, und ein Hieb aus Mondlicht fegt durchs Bild */
+function malMond(c,N,t,F,X,B,s){const R=Math.round,zu=1.22,k=t-zu,biss=k>0,MY=R(LH*.36),MR=R(Math.min(LW*.3,LH*.26)),z=LW>SZB.oben[2]+10?Math.ceil(LW/SZB.oben[2]):1;
+  ['#07030f','#0f0620','#190a34','#260f4c','#3a1868'].forEach((f,i)=>{c.fillStyle=biss&&k<.1?'#ffffff':f;c.fillRect(0,R(LH*[0,.22,.42,.6,.76][i]),LW,LH);});c.save();c.translate(ruettel(k,.4,9),ruettel(k,.4,7));
+  for(let i=0;i<70;i++){c.globalAlpha=Math.sin(clock2*4+i)>-.4?.9:.3;c.fillStyle=i%4?'#8a6cd0':'#ffffff';const q=i%9?1:2;c.fillRect((i*73+11)%LW|0,(i*47+5)%R(LH*.8),q,q);}c.globalAlpha=1;
+  const sch=(r,f,al,ox=0,oy=0)=>{c.globalAlpha=al;c.fillStyle=f;for(let y=-r;y<=r;y++){const w=R(Math.sqrt(r*r-y*y));let a=X+ox-w,b=X+ox+w;if(biss){for(const[bx,by,br]of[[.95,-.3,.42],[.75,.2,.4],[.98,.62,.34]]){const q=(MY+oy+y)-(MY+by*MR),v=br*MR;if(Math.abs(q)<v)b=Math.min(b,R(X+bx*MR-Math.sqrt(v*v-q*q)));}}if(b>a)c.fillRect(a,MY+oy+y,b-a,1);}};
+  const l=biss?1-sanft((k-.2)/.8)*.35:1;sch(MR+20,'#5a2ca8',.3*l);sch(MR+11,'#8a5cf0',.35*l);sch(MR+4,'#c9a8ff',.45*l);sch(MR,'#efe4ff',1);sch(MR-3,'#fffaff',1,1,-1);for(const[a,b,r]of[[-.45,-.35,.2],[-.1,.45,.14],[-.6,.3,.1],[.1,-.6,.1]])sch(R(MR*r),'#d5c2f2',1,R(MR*a),R(MR*b));c.globalAlpha=1;
+  // Stücke des Mondes fallen
+  if(biss)for(let i=0;i<34;i++){const a=i*2.4,v=40+i*31%90,x=X+MR*.7+Math.cos(a)*v*k,y=MY+Math.sin(a)*v*k+120*k*k,q=1+i%4;c.fillStyle=['#ffffff','#e4d2ff','#a77cff'][i%3];c.fillRect(R(x),R(y),q,q);}
+  // Der Held vor dem Biss nur als Umriss, danach im Hieb
+  const an=biss&&k<.75?'atk':t>.9&&!biss?'atk':'idle',fr=biss?Math.min(.98,.5+k*.62):an==='atk'?Math.min(.36,(t-.9)*1.1):0,H=()=>{umriss(s,N.b,an,fr,X,B,0,'#0c0418',biss?0:1);c.drawImage(NS,0,0);if(!biss&&t>.55)glut4(c,F,X,B,0,'#a45cff',Math.min(1,(t-.55)/.15)*(an==='idle'?1:0));};
+  // Das Maul: hebt sich langsam aus dem Dunkel, zögert, schnappt zu, sinkt zurück
+  const off=biss?1-sanft(k/.55):sanft((t-.35)/.55),spalt=biss?-6+k*150*sanft((k-.12)/.4):t>zu-.09?(zu-t)/.09*(LH*.32):LH*.32+Math.sin(clock2*9)*1.5+(1-off)*LH*.4,O=SZB.oben,U=SZB.unten,mitte=R(LH*.44);
+  const maul=()=>{c.globalAlpha=biss?Math.max(0,off):1;const yo=mitte-spalt-O[3]*z,yu=mitte+spalt*1.15;c.fillStyle='#07030f';if(yo>0)c.fillRect(0,0,LW,R(yo)+2);szBild(c,'oben',X,yo,z);if(yu+U[3]*z<LH)c.fillRect(0,R(yu+U[3]*z)-2,LW,LH);szBild(c,'unten',X,yu,z);c.globalAlpha=1;};
+  if(biss){maul();H();}else{maul();H();}
+  if(biss){if(!N.k1){N.k1=1;sfx('wucht',{v:1});sfx('krit',{v:.9});sfx('ulti_grab',{v:.6});}
+    const w=k-.12;if(w>0&&w<.6){const r=30+w*340,al=1-w/.6;for(const[d,f,q]of[[0,'#ffffff',5],[7,'#d9baff',6],[15,'#8a4cf0',8]]){c.fillStyle=f;c.globalAlpha=al;for(let i=0;i<=90;i++){const a=-1.35+i/90*2.7,b=Math.max(1,R(q*Math.sin(i/90*3.14)));c.fillRect(R(X-30+Math.cos(a)*(r-d)),R(B-34+Math.sin(a)*(r-d)*.75),b,b);}}c.globalAlpha=1;}}
+  c.restore();}
+/* Im flachen Kampffenster kleiner Handys steht der Held links (X) und das Auge rechts (EX), sonst verdeckt er es */
+/* Blick des Orakels: Ein Lichtstrich teilt den Himmel, das Auge geht auf, Runenringe drehen sich. Sein Blick fällt auf den Helden und zeigt zwei Hiebe, die noch gar nicht passiert sind */
+function malOrakel(c,N,t,F,M,B,s){const R=Math.round,flach=LH<195,X=flach?M-R(LW*.25):M,EX=flach?M+R(LW*.2):M,A=SZB.auge,z=LW>A[2]+60?Math.min(2,Math.floor(LW/A[2])||1):1,auf=sanft((t-.62)/.22),o=Math.max(0,auf),k=t-.84,EY=R(Math.max(A[3]*z/2+4,LH*.25));
+  ['#02090f','#04141e','#062430','#083644','#0c4a56'].forEach((f,i)=>{c.fillStyle=f;c.fillRect(0,R(LH*[0,.22,.42,.6,.76][i]),LW,LH);});c.save();c.translate(ruettel(k,.3,6),0);
+  for(let i=0;i<60;i++){c.globalAlpha=Math.sin(clock2*3+i*1.7)>-.3?.9:.3;c.fillStyle=i%4?'#3aa8b8':'#ffe9a0';const q=i%9?1:2;c.fillRect((i*73+31)%LW|0,(i*47+5)%R(LH*.9),q,q);}c.globalAlpha=1;
+  // Strahlen und Runenringe um das Auge
+  if(k>0){const m=Math.min(1,k/.3);for(let i=0;i<16;i++){const a=i/16*6.283+clock2*.25;for(let r=50;r<LH*m;r+=5){c.globalAlpha=(i%2?.12:.24)*(1-r/(LH*1.05));c.fillStyle=i%2?'#7df0ff':'#ffd45c';const w=2+R(r*.05);c.fillRect(R(EX+Math.cos(a)*r-w/2),R(EY+Math.sin(a)*r-w/2),w,w);}}c.globalAlpha=1;}
+  for(const[r,n,v,f]of[[A[2]*z*.5+4,36,.5,'#ffe27a'],[A[2]*z*.5+20,28,-.35,'#7df0ff']]){const m=sanft((t-.3)/.5);for(let i=0;i<n*m;i++){const a=i/n*6.283+clock2*v,x=R(EX+Math.cos(a)*r),y=R(EY+Math.sin(a)*r);c.globalAlpha=.85;c.fillStyle=f;if(i%4===0){c.fillRect(x-2,y-2,5,1);c.fillRect(x-2,y+2,5,1);c.fillRect(x,y-3,1,7);}else if(i%4===2){c.fillRect(x-1,y-1,3,3);}else c.fillRect(x,y,2,1);}}c.globalAlpha=1;
+  // Der Blick: ein Lichtkegel auf den Helden
+  if(k>.12){const m=sanft((k-.12)/.18),y0=EY+R(A[3]*z*.12),y1=y0+(B+4-y0)*m;for(const[w,f,al]of[[34,'#23b8c8',.28],[24,'#7df0ff',.32],[13,'#fff3b8',.5]]){c.fillStyle=f;c.globalAlpha=al*(st8()?1:.85);for(let y=y0;y<y1;y+=2){const q=R(4+w*(y-y0)/(B-y0));c.fillRect(R(EX+(X-EX)*(y-y0)/(B-y0))-q,y,q*2,2);}}c.globalAlpha=m;for(const[rx,f]of[[44,'#23b8c8'],[34,'#7df0ff'],[22,'#fff3b8']]){c.fillStyle=f;for(let y=-7;y<=7;y++){const w=R(rx*Math.sqrt(1-y*y/64));c.fillRect(X-w,B+y,w*2,1);}}c.globalAlpha=1;}
+  // Das Auge: erst ein Lichtstrich, dann hebt sich das Lid
+  if(o<.05){const w=R(sanft((t-.25)/.35)*A[2]*z*.62);for(const[h,f,al]of[[9,'#23b8c8',.35],[5,'#ffd45c',.6],[1,'#ffffff',1]]){c.globalAlpha=al;c.fillStyle=f;c.fillRect(EX-w,EY-(h>>1),w*2,h);}c.globalAlpha=1;}
+  else{const b=secLad(),h=Math.max(2,R(A[3]*z*o));if(b?.width)c.drawImage(b,A[0],A[1],A[2],A[3],EX-R(A[2]*z/2),EY-R(h/2),A[2]*z,h);}
+  // Zwei Bilder der Zukunft, dann der Held im Licht
+  const voll=k>.55;if(k>.3){for(const[li,d]of[[0,1],[0,-1]]){const p=(k-.3)*.62+(d<0?.12:0),q=Math.min(.95,.3+p%.7);umriss(s,N.b,'atk',q,X+d*R((20+34*sanft((k-.3)/.35))*(flach?.5:1)),B-2,li,d>0?'#23d0e0':'#ffcf50',.78);c.globalAlpha=(st8()?.62:.45)*(1-sanft((k-1.25)/.4));c.drawImage(NS,0,0);}c.globalAlpha=1;}
+  umriss(s,N.b,voll?'ult':'idle',voll?Math.min(.42,.04+(k-.55)*.5):0,X,B,0,k<.12?'#02090f':'#fff6c8',k<.12?1:k<.3?.6:0);c.drawImage(NS,0,0);if(k<0&&t>.45)glut4(c,F,X,B,0,'#23b8c8',Math.min(1,(t-.45)/.15));
+  if(k>0){if(!N.k1){N.k1=1;sfx('ulti_licht',{v:.8});sfx('legendaer',{v:.6});}for(const[v,f,w]of[[260,'#ffffff',4],[190,'#ffe27a',3],[140,'#23b8c8',3]]){const r=k*v;if(k<.7){c.globalAlpha=1-k/.7;c.fillStyle=f;for(let i=0;i<150;i++){const a=i/150*6.283;c.fillRect(R(EX+Math.cos(a)*r),R(EY+Math.sin(a)*r),w,w);}}}c.globalAlpha=1;
+    if(k>.3)for(let i=0;i<26;i++){const p=(k*.9+i*.383)%1,q=i%3?1:2;c.globalAlpha=1-p;stern4(c,R(X-36+(i*29)%73),R(B+4-p*90),q,i%2?'#dffaff':'#ffe27a');}c.globalAlpha=1;if(k<.1){c.globalAlpha=1-k/.1;c.fillStyle='#fff';c.fillRect(-9,0,LW+18,LH);c.globalAlpha=1;}}
+  c.restore();}
+const st8=()=>Math.floor(clock2*12)%2;
+/* Splitter des Ewigen Spiegels: Der Spiegel schlägt vor dem Helden auf. Das Spiegelbild macht erst alles nach, dann glühen seine Augen, das Glas reißt, zerspringt, und es tritt heraus */
+function malSpiegel(c,N,t,F,X,B,s){const R=Math.round,A=SZB.spiegel,br=1.42,k=t-br,auf=k>0,weit=Math.min(46,R(LW*.23)),HX=X-weit,SX=X+weit-4,fall=Math.min(1,Math.max(0,(t-.2)/.28)),steht=t>.48,SY=R(B+6-A[3]-(1-fall*fall)*LH),G=SZB.glas;
+  ['#0c0416','#170828','#280e40','#3c1658','#562072'].forEach((f,i)=>{c.fillStyle=f;c.fillRect(0,R(LH*[0,.22,.42,.6,.76][i]),LW,LH);});c.save();c.translate(ruettel(k,.4,9),ruettel(t-.48,.22,7)+ruettel(k,.4,6));
+  // Schwebende Scherben im Dunkel
+  for(let i=0;i<46;i++){const x=(i*61+17)%LW,y=((i*43+7)%LH-clock2*(6+i%5*5)%LH+LH*2)%LH,q=2+i%4;c.globalAlpha=Math.sin(clock2*3+i)>.2?.8:.3;c.fillStyle=['#8fe8ff','#c79cff','#ffffff'][i%3];for(let r=0;r<q;r++)c.fillRect(R(x)+r,R(y)+r,q-r,1);}c.globalAlpha=1;
+  c.fillStyle='#1a0a2c';for(let y=-6;y<=14;y++){const w=R(LW*.46*Math.sqrt(1-(y-4)*(y-4)/110));c.fillRect(X-w,B+y,w*2,1);}c.fillStyle='#8a4cc0';c.globalAlpha=.5;for(let i=0;i<40;i++)c.fillRect(X-R(LW*.4)+(i*37)%R(LW*.8),B-1+(i*7)%12,3,1);c.globalAlpha=1;
+  const gl=(x,y,w,h)=>{c.beginPath();c.rect(x,y,w,h);c.clip();},x0=SX-R(A[2]/2),wach=t>.95;
+  if(!auf&&fall>0){szBild(c,'spiegel',SX,SY);c.save();gl(x0+G[0],SY+G[1],G[2],G[3]);c.fillStyle='#0e2a4c';c.fillRect(x0+G[0],SY+G[1],G[2],G[3]);c.fillStyle='#1c4a74';for(let i=0;i<G[3];i++)c.fillRect(x0+G[0]+R(G[2]*.7-i*.35),SY+G[1]+i,9,1);
+    if(steht){umriss(s,N.b,wach?'atk':'idle',wach?Math.min(.3,(t-.95)*.7):0,SX,SY+G[1]+G[3]-2,1,'#5cd0ff',wach?.35:.5);c.drawImage(NS,0,0);if(wach)glut4(c,F,SX,SY+G[1]+G[3]-2,1,'#ffffff',wach&&t<1.05?1:0);}
+    // Risse
+    const ri=t>1.02?t>1.2?3:1.5:0;if(ri){c.fillStyle='#ffffff';for(let j=0;j<9*ri/3+2;j++){let x=SX+4,y=SY+G[1]+G[3]*.42,a=j*.72+.2;for(let n=0;n<14*ri;n++){x+=Math.cos(a)*2;y+=Math.sin(a)*2;if(n%6===5)a+=(j+n)%2?.6:-.6;c.fillStyle='#04101e';c.fillRect(R(x)+1,R(y)+1,2,2);c.fillStyle='#ffffff';c.fillRect(R(x),R(y),n<16?2:1,n<16?2:1);}}}c.restore();}
+  if(steht&&t<.8){const q=(t-.48)/.32;c.globalAlpha=1-q;for(let i=0;i<18;i++){const a=i/18*3.14;c.fillStyle=i%2?'#c79cff':'#ffffff';c.fillRect(R(SX+Math.cos(a)*(30+q*50)),R(B+6-Math.sin(a)*(4+q*14)),3,3);}c.globalAlpha=1;}
+  if(steht&&!N.k0){N.k0=1;sfx('wucht',{v:.8});}if(t>1.02&&!N.k2){N.k2=1;sfx('treffer',{v:.7});}
+  // Beide Helden: nach dem Bruch tritt das Spiegelbild heraus, dreht sich um und schlägt mit zu
+  const los=k>.45,fr=los?Math.min(.8,.04+(k-.45)*.62):0;if(auf){const p=sanft(k/.35);umriss(s,N.b,los?'ult':'idle',fr,SX-R(p*2),B-R((1-p)*6),k<.35?1:0,'#8fe8ff',.75-.4*p);c.globalAlpha=Math.min(1,.5+k*2);c.drawImage(NS,0,0);c.globalAlpha=1;if(!los)glut4(c,F,SX-R(p*2),B-R((1-p)*6),k<.35,'#ffffff',1);}
+  umriss(s,N.b,los?'ult':wach&&!auf?'hit':'idle',los?fr:wach&&!auf?.2:0,HX,B,0,'#fff',0);c.drawImage(NS,0,0);
+  if(auf){if(!N.k1){N.k1=1;sfx('krit',{v:1});sfx('ulti_flut',{v:.7});sfx('legendaer',{v:.6});}
+    // Der Spiegel zerspringt in seine eigenen Stücke
+    const b=secLad();if(b?.width&&k<1.3)for(let y=0;y<A[3];y+=11)for(let x=0;x<A[2];x+=11){const i=(x*7+y*13)%23,dx=x+5-A[2]/2,dy=y-A[3]*.45,v=1.5+i%5*.7,px=SX+dx+dx*v*k*2.2+(i-11)*k*5,py=B+6-A[3]+y+dy*v*k*1.5+190*k*k-30*k,q=i%3?11:7;if(py<LH)c.drawImage(b,A[0]+x,A[1]+y,q,q,R(px),R(py),q,q);}
+    for(let i=0;i<40;i++){const a=i*2.4,v=60+i*37%130,x=SX+Math.cos(a)*v*k*1.4,y=B-60+Math.sin(a)*v*k+110*k*k,q=2+i%4;if(y>LH)continue;c.fillStyle=['#ffffff','#8fe8ff','#c79cff'][i%3];for(let r=0;r<q;r++)c.fillRect(R(x)+r,R(y)+r,q-r,1);}
+    for(const[v,f,w]of[[250,'#ffffff',4],[180,'#c79cff',3]]){const r=k*v;if(k<.6){c.globalAlpha=1-k/.6;c.fillStyle=f;for(let i=0;i<140;i++){const a=i/140*6.283;c.fillRect(R(SX+Math.cos(a)*r),R(B-56+Math.sin(a)*r),w,w);}}}c.globalAlpha=1;if(k<.12){c.globalAlpha=1-k/.12;c.fillStyle='#fff';c.fillRect(-9,-9,LW+18,LH+18);c.globalAlpha=1;}}
+  c.restore();}
+/* Die Lange Nacht, die Szene zum Mantel (2,9 s, der Kampf steht still): Der tödliche Treffer blitzt auf, Nacht breitet sich vom Helden aus, ein riesiger Mond steigt hinter ihm hoch und zeigt nur seinen Umriss.
+   Seine Augen glühen auf, der Umhang fällt vom Himmel, schlägt wie Schwingen auf, und eine Welle aus Sternen bricht los. */
+function malMantel(c,N,t,F,X,B,s){const R=Math.round,[ex,ey]=augen(F),auf=t>1.05,knall=t-1.05,wackel=auf&&knall<.35?R((Math.random()-.5)*7*(1-knall/.35)):0;
   ['#05041a','#09072a','#100b3c','#181050','#231666'].forEach((f,i)=>{c.fillStyle=f;c.fillRect(0,R(LH*[0,.22,.42,.6,.76][i]),LW,LH);});c.translate(wackel,0);
   // Sterne: erst still, nach dem Aufschlagen des Umhangs strömen sie nach außen
   for(let i=0;i<90;i++){const a=i*2.4,r0=(i*37%100)/100,r=auf?(r0+knall*(.25+i%5*.09))%1:r0,q=r*LH*.8;c.globalAlpha=Math.sin(clock2*5+i)>-.4?1:.35;c.fillStyle=i%4?'#8f8ae0':'#ffffff';const s=i%7?1:2;c.fillRect(R(X+Math.cos(a)*q),R(LH*.42+Math.sin(a)*q),auf&&i%3===0?s+2:s,s);}c.globalAlpha=1;
@@ -145,20 +225,16 @@ const NACHT=2.9;let NC=null,NS=null;function nachtMalen(g,dt){const N=nacht,F=FI
   // Der Umhang fällt und schlägt auf
   const S=B-(F.ay-ey-8),kx=X+(F.li?-1:1)*(ex*.45-F.ax*.45);if(t>.75){const f=Math.min(1,(t-.75)/.3),o=auf?Math.min(1.12,.3+1.0*sanft(knall/.16))-.12*sanft((knall-.16)/.2):.22;umhangMalen(c,'gross',R(kx),R(S+6-(1-f*f)*LH),1,o,auf?1.3:.3);}
   // Der Held: vor dem Aufschlagen nur ein Umriss mit glühenden Augen
-  const an=auf&&knall>.35?'ult':'idle',fr=auf&&knall>.35?Math.min(.42,.04+(knall-.35)*.5):0,s=NS.getContext('2d');s.setTransform(1,0,0,1,0,0);s.globalCompositeOperation='source-over';s.clearRect(0,0,LW,LH);putFig(s,N.b,an,fr,X,B,0,0,2);if(!auf){s.globalCompositeOperation='source-in';s.fillStyle='#07051a';s.fillRect(0,0,LW,LH);}
-  c.drawImage(NS,0,0);if(auf&&an==='idle')kragenMalen(c,R(kx),R(S),1,0);else if(auf){const[,vor,hub]=SHEET[bildId(N.b)]?.po?bildplan(an,fr,F,fr):[0,0,0];kragenMalen(c,R(kx+vor),R(S-hub),1,0);}
+  const an=auf&&knall>.35?'ult':'idle',fr=auf&&knall>.35?Math.min(.42,.04+(knall-.35)*.5):0;leer(s);putFig(s,N.b,an,fr,X,B,0,0,2);if(!auf){s.globalCompositeOperation='source-in';s.fillStyle='#07051a';s.fillRect(0,0,LW,LH);}
+  c.drawImage(NS,0,0);
   if(t>.62&&!auf&&F.au?.length){const l=Math.min(1,(t-.62)/.12);for(const[px,py]of F.au){const x=X+(F.li?-1:1)*(px-F.ax),y=B+py-F.ay;c.fillStyle='#8f86ff';c.globalAlpha=.7*l;c.fillRect(x-R(5*l),y,R(10*l)+1,1);c.globalAlpha=1;c.fillStyle='#ffffff';c.fillRect(x,y,1,1);}}
   // Welle aus Sternen
   if(auf){if(!N.k){N.k=1;sfx('ulti_grab',{v:.8});sfx('legendaer',{v:.6});}for(const[v,f,w]of[[260,'#ffffff',4],[190,'#a79cff',3],[130,'#5a4cc8',3]]){const r=knall*v;if(r<LH&&knall<.7){c.globalAlpha=1-knall/.7;c.fillStyle=f;for(let i=0;i<160;i++){const a=i/160*6.283;c.fillRect(R(kx+Math.cos(a)*r),R(S+14+Math.sin(a)*r),w,w);}}}
     for(let i=0;i<34;i++){const a=i*2.4+.3,r=20+(1-(1-Math.min(1,knall/1.3))**3)*(50+i*29%80),l=knall<1.3?1:0,z=i%4?1:2+R(1.5*Math.abs(Math.sin(clock2*9+i))),x=R(kx+Math.cos(a)*r),y=R(S+14+Math.sin(a)*r+knall*knall*8);if(!l)continue;c.globalAlpha=1-knall/1.3;c.fillStyle=i%3?'#cfc8ff':'#ffffff';c.fillRect(x-z,y,z*2+1,1);c.fillRect(x,y-z,1,z*2+1);}c.globalAlpha=1;
-    if(knall<.12){c.globalAlpha=1-knall/.12;c.fillStyle='#fff';c.fillRect(-9,0,LW+18,LH);c.globalAlpha=1;}}
-  // Die Nacht wächst als Kreis aus dem Helden und zieht sich am Ende zu ihm zurück
-  const e=t<1?sanft((t-.1)/.35):1-sanft((t-NACHT+.4)/.38),[hx,hy]=[u.da[0],u.da[1]-18],far=Math.hypot(Math.max(hx,LW-hx),Math.max(hy,LH-hy))+6,r=e*far;if(t<.16){g.globalAlpha=t<.06?1:.5;g.fillStyle=t<.06?'#ffffff':'#c4102c';g.fillRect(-20,-20,LW+40,LH+40);g.globalAlpha=1;}
-  g.save();g.beginPath();for(let y=0;y<LH;y+=3){const d=Math.abs(y+1.5-hy);if(d<r){const w=R(Math.sqrt(r*r-d*d)/3)*3;g.rect(hx-w,y,w*2,3);}}g.clip();g.imageSmoothingEnabled=false;g.drawImage(NC,0,0);g.restore();
-  if(e>0&&e<1){g.fillStyle='#cfc8ff';for(let y=0;y<LH;y+=3){const d=Math.abs(y+1.5-hy);if(d<r){const w=R(Math.sqrt(r*r-d*d)/3)*3;g.fillRect(hx-w-3,y,3,3);g.fillRect(hx+w,y,3,3);}}}}
+    if(knall<.12){c.globalAlpha=1-knall/.12;c.fillStyle='#fff';c.fillRect(-9,0,LW+18,LH);c.globalAlpha=1;}}}
 function drawUnit(u){if(u.aus)return;const[x,y,an,fr,stun]=u.da,H=hoch(u),en=u.side===1,sw=u.boss?44:13;
   if(!en&&u.en>=100&&!u.dead)putFx(lx,'kreis',fxf(u),.47-.17*Math.cos(clock*2.4),x,y,0,.72);
-  if(u.dead)lx.globalAlpha=Math.max(0,Math.min(1,(.95-u.dt)/.3));mantelAn(u,1);putFig(lx,bi(u),an,fr,x,y,en,0,1,u.takt);mantelAn(u,0);if(an==='atk'&&fr>.42&&fr<.68&&!fern(u)&&!u.dead)bogen(u,x+(en?-1:1)*(u.boss?30:12),y-(u.boss?44:17),u.boss?40:20,Math.floor((fr-.42)/.26*5)/5+.1,en?-1:1);if(u.fl>.07&&!u.dead&&!OPT.wenig){lx.globalAlpha*=u.boss?.35:.6;putFig(lx,bi(u),an,fr,x,y,en,1,1,u.takt);}lx.globalAlpha=1;if(u.dead)return;
+  if(u.dead)lx.globalAlpha=Math.max(0,Math.min(1,(.95-u.dt)/.3));mantelAn(u);putFig(lx,bi(u),an,fr,x,y,en,0,1,u.takt);if(an==='atk'&&fr>.42&&fr<.68&&!fern(u)&&!u.dead)bogen(u,x+(en?-1:1)*(u.boss?30:12),y-(u.boss?44:17),u.boss?40:20,Math.floor((fr-.42)/.26*5)/5+.1,en?-1:1);if(u.fl>.07&&!u.dead&&!OPT.wenig){lx.globalAlpha*=u.boss?.35:.6;putFig(lx,bi(u),an,fr,x,y,en,1,1,u.takt);}lx.globalAlpha=1;if(u.dead)return;
   if(stun)for(let i=0;i<4;i++){const a=clock*5+i*1.57;punkt(x+Math.cos(a)*10,y-H+3+Math.sin(a)*2.4,2,'#ffe14a');}
   if(u.st.some(s=>s.k==='burn')&&Math.random()<.4)fx.push({x:x+(Math.random()-.5)*20,y:y-4-Math.random()*30,vx:0,vy:-26,g:0,l:.45,t:0,c:Math.random()<.5?'#f0531c':'#ffc22e',s:2});
   if(u.st.some(s=>s.k==='poison')&&Math.random()<.2)fx.push({x:x+(Math.random()-.5)*20,y:y-12-Math.random()*18,vx:0,vy:-14,g:0,l:.6,t:0,c:'#a4e83c',s:2});
@@ -185,7 +261,7 @@ function drawArena(dt){if(!cv||!cv.isConnected)return;const r=curRegion();if(r!=
     else{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;const z=Math.max(1,Math.round(p.s*(1-p.t/p.l*.6)));if(p.plus){lx.fillStyle=p.c;const X=Math.round(p.x),Y=Math.round(p.y);lx.fillRect(X-1,Y,3,1);lx.fillRect(X,Y-1,1,3);}else punkt(p.x,p.y,z,p.c);}}
   if(sek.length)sekMalen(lx,dt,0);lx.globalAlpha=1;
   lx.setTransform(K,0,0,K,0,0);weltVorn(lx,r,LW,LH,wt);if(blend>0){blend=Math.max(0,blend-dt);lx.globalAlpha=Math.min(1,blend*2);lx.fillStyle='#0a0814';lx.fillRect(0,0,LW,LH);lx.globalAlpha=1;}
-  if(nacht)nachtMalen(lx,dt);
+  if(nacht)szeneMalen(lx,dt);
   if(cut2){cut2.t+=dt;const T=cut2.t,q=sanft(T/.14)*(1-sanft((T-CUT+.18)/.18)),sek=false,h=Math.round(Math.min(106,LH*.62)*q),y=Math.round(LH*.52),C=sek?'#ffffff':SCOL[cut2.f],D=sek?'#1c1c24':SCOL2[cut2.f],fest=v=>Math.round(v*K)/K;
     lx.fillStyle='#0a0814';lx.fillRect(0,y-h/2-3,LW,h+6);lx.fillStyle=C;lx.fillRect(0,y-h/2-1,LW,h+2);lx.save();lx.beginPath();lx.rect(0,y-h/2,LW,h);lx.clip();lx.fillStyle='#0a0814';lx.fillRect(0,y-h/2,LW,h);
     lx.fillStyle=D;for(let i=0;i<5;i++){lx.globalAlpha=.3;lx.fillRect(0,y-h/2+i*5,LW,h-i*10);}lx.globalAlpha=1;
@@ -194,8 +270,8 @@ function drawArena(dt){if(!cv||!cv.isConnected)return;const r=curRegion();if(r!=
     if(t>.5&&t<.56){lx.globalAlpha=.55;putFig(lx,cut2.b,'ult',t,X,Y,0,1,2);lx.globalAlpha=1;}lx.restore();if(T>CUT)cut2=null;}
   lx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.lineJoin='round';cx.textBaseline='alphabetic';
   const P=DPR,z=Math.max(1,Math.round(P*13/24))*24;if(!cut2&&!nacht)for(const u of B.u){if(u.dead||!u.bar||u.titan)continue;const[a,b,w,h]=u.bar,p=(u.boss?14:P<1.5?13:11)*P;kontur(fmt(u.cur),(a+w/2+sx)*K,(b+h/2+sy)*K+p*.33,'#fff',p);const q=z;cx.imageSmoothingEnabled=false;cx.drawImage(SYMIMG,SYM.indexOf(u.f)*24,0,24,24,Math.max(0,Math.round(a*K-q*.75)),Math.round((b+h/2)*K-q/2),q,q);if(u.boss)kontur(u.name.toUpperCase(),(a+w/2+sx)*K,(b+sy)*K-(B.u.length&&u.st.length?24:7)*P,'#ffe9a8',18*P);}
-  nums=nums.filter(n=>(n.t+=dt)<(n.l||.8));for(const n of nums){if(n.t<0||cut2||nacht)continue;const L=n.l||.8,q=n.t/L,pz=n.t<.09?1.5-n.t*5:1,px=17*P*n.z;cx.globalAlpha=q>.7?(1-q)/.3:1;const w=schrift(n.s,n.c,px).b/2+6*P;kontur(n.s,Math.max(w,Math.min(cv.width-w,n.x*K)),Math.max(24*P,(n.y-q*14)*K),n.c,px,'center',pz);}cx.globalAlpha=1;
-  if(nacht&&nacht.t>1.25&&nacht.t<NACHT-.3){const e=Math.min(1,(nacht.t-1.25)/.12),z=Math.min(40*P,cv.width*.1),Y=cv.height*.5+58*K*Math.min(1,LH/170);kontur('LANGE NACHT',cv.width/2,Y+z,'#ffffff',z*(1.8-.8*e));if(nacht.t>1.5)kontur('Der Tod greift ins Leere',cv.width/2,Y+z+22*P,'#b9b2ff',17*P);}
+  nums=nums.filter(n=>(n.t+=nacht?0:dt)<(n.l||.8));for(const n of nums){if(n.t<0||cut2||nacht)continue;const L=n.l||.8,q=n.t/L,pz=n.t<.09?1.5-n.t*5:1,px=17*P*n.z;cx.globalAlpha=q>.7?(1-q)/.3:1;const w=schrift(n.s,n.c,px).b/2+6*P;kontur(n.s,Math.max(w,Math.min(cv.width-w,n.x*K)),Math.max(24*P,(n.y-q*14)*K),n.c,px,'center',pz);}cx.globalAlpha=1;
+  if(nacht){const[,,W,w2,f,ab]=SZENE[nacht.k];if(nacht.t>ab&&nacht.t<nacht.l-.3){const e=Math.min(1,(nacht.t-ab)/.12),z=Math.min(40*P,cv.width*Math.min(.1,1.25/W.length)),Y=cv.height*.5+58*K*Math.min(1,LH/170);kontur(W,cv.width/2,Y+z,'#ffffff',z*(1+(W.length>12?.12:W.length>8?.3:.8)*(1-e)));if(nacht.t>ab+.25)kontur(w2,cv.width/2,Y+z+22*P,f,17*P);}}
   if(cut2&&cut2.t>.1&&cut2.t<CUT-.12){const Y=(Math.round(LH*.52)+Math.min(106,LH*.62)/2+4)*K,z=Math.min(32*P,cv.width*.92/Math.max(6,cut2.s.length)*1.5);kontur(cut2.s.toUpperCase(),cv.width/2,Y+z*.8,'#fff',z);kontur(HERO[cut2.id].name.toUpperCase(),cv.width/2,Y+z*.8+20*P,HERO[cut2.id].r>3?'#d4d8e4':SCOL[cut2.f],18*P);}
   if(special?.k==='titan')kontur('SCHADEN '+fmt(B.dealt),cv.width/2,cv.height*.27,'#ffd45c',28*P);}
 // Lebendige Figuren in den Menüs: <canvas data-fig="id">
@@ -246,7 +322,7 @@ function jagdNachholen(){const J=S.jagd;if(!J||!J.at)return;const sec=Math.min(C
   kampfFenster(`<h2>Boss-Jagd</h2><p>Dein Team hat ${MOB[D.boss].name} in ${dur(sec)} ${fmt(n)}-mal besiegt.</p>${gain(g)}${L.length?`<p class="au">Seltene Boss-Beute!</p><div class="gear">${L.map(i=>itemTile(i)).join('')}</div>`:'<p class="mut">Diesmal war kein Boss-Teil dabei.</p>'}<button class="btn gold" data-a="closeModal">Einsammeln</button>`);}
 const tMain=takt();
 function loop(t){requestAnimationFrame(loop);if(!started||!tMain(t))return;const roh=last?Math.max(0,(t-last)/1000):0,dt=Math.min(.1,roh);last=t;clock+=dt;uhr=calm?0:clock;if((loop.c=(loop.c||0)+1)%6===0)coach();if(S.jagd){if(S.jagd.at&&now()-S.jagd.at>6e4)jagdNachholen();S.jagd.at=now();}if(Ritual.an||Fund.an)return;if(!B){figuren();return;}const view=tab==='kampf';
-  const slow=nacht&&nacht.t<NACHT-.3?0:cut2&&cut2.t<CUT-.15?.06:1;gdt=dt*S.speed*slow;acc+=gdt;let g=0;while(acc>=.05&&g++<12){acc-=.05;if(S.tut<3&&!view)continue;B.step(.05);if(view)events();else B.ev.length=0;}
+  const slow=nacht&&nacht.t<nacht.l-.3?0:cut2&&cut2.t<CUT-.15?.06:1;gdt=dt*S.speed*slow;acc+=gdt;let g=0;while(acc>=.05&&g++<12){acc-=.05;if(S.tut<3&&!view)continue;B.step(.05);if(view)events();else B.ev.length=0;}
   if(B.over){delay+=dt*S.speed;if(delay>1.3)finish();}
   figuren();if(view){bremse.mess(roh);drawArena(dt);if((loop.n=(loop.n||0)+1)%4===0)squadBars();}}
 
@@ -666,7 +742,7 @@ const teilJetzt=()=>S.items.find(x=>x.id===sheet?.id);
 // Ab Legendär, bei Boss-Teilen und geschützten Teilen wird vorher gefragt
 function opfern(i,L,tun,extra=''){if(i.r>2||extra||L.some(x=>x.lock||SETS[x.set].b))frage('Wirklich verbrauchen?',(L.some(x=>x.lock)?'Darunter ist ein geschütztes Teil. ':'')+(L.length?'Das geht dabei verloren:':'')+extra,L,tun);else tun();}
 function teilFertig(i,t){sfx('amboss_plus');toast(t);if(i.on)teamChanged();if(sheet)sheet.mat=null;save();render();$('#teilbild')?.classList.add('neuteil');}
-// +5: der Hammer schlägt dreimal, dann schließt sich der goldene Rahmen
+// +5: der Hammer schlägt dreimal, dann leuchtet das Teil auf. Einen Rahmen für +5 gibt es nicht mehr (28.12.2026)
 function f5Szene(i){modal(`<div class="f5s"><i></i><i></i><i></i><span class="item f5" style="--rc:${RAR[i.r].c};--z:${zi(i.r)}"><img class="s" src="${itemURL(i)}" alt=""></span><img class="ham" src="ui/g_amboss.png" alt=""></div><h2 class="au">${itemName(i)} +5</h2><p>Vollendet. Stärker wird dieses Teil nicht mehr.</p><button class="btn gold" data-a="closeModal">Weiter</button>`);[0,420,840].forEach((t,k)=>setTimeout(()=>sfx(k>1?'amboss_plus':'amboss'),t+250));setTimeout(()=>sfx('legendaer'),1500);}
 const itemOffen=()=>Object.keys(S.iidx).filter(k=>S.iidx[k]===1);
 function anlegen(id,i){const slot=i.slot,o=gearOf(S,id).filter(x=>x!==i&&(x.slot===slot||i.sec&&x.sec));o.forEach(x=>x.on=null);i.on=id;S.n.equip++;sfx('anlegen');teamChanged();save();heroTab='gear';openSheet({t:'hero',id});render();}
@@ -796,7 +872,7 @@ function titelBau(){const c=$('#titleart'),q=devicePixelRatio||1,w=rahmen().widt
   // Schriftzug im selben Raster
   if(da(L)){const lw=Math.min(W-12,L.width),z=lw/L.width;g.imageSmoothingEnabled=false;const X=Math.round((W-L.width)/2),Y=Math.round(H*.055);if(z<1)g.drawImage(L,6,Y,lw,Math.round(L.height*z));else g.drawImage(L,X,Y);}
   TG={c,W,H,k,grund,hell,ox,oy,bw,bh};$('.logo').style.setProperty('--tp',k/q+'px');titelBild(performance.now());if(!tLauf&&!ruhig.matches)tLauf=requestAnimationFrame(titelTakt);}
-titleArt();document.fonts?.load('20px "Evermyth"');loadBase().then(()=>ladeWelt(curRegion())).then(()=>{bereit=true;titleBtn();titleArt();ladeRest();need(Object.keys(HERO));need(stageFoes(fightStage()).map(f=>f.id));}).catch(()=>{$('#startbtn').textContent='Neu laden';$('#startbtn').disabled=false;$('#startbtn').dataset.a='neu';});
+titleArt();document.fonts?.load('20px "Evermyth"');loadBase().then(()=>ladeWelt(curRegion())).then(()=>{bereit=true;if(S.items.some(i=>i.sec))secLad();titleBtn();titleArt();ladeRest();need(Object.keys(HERO));need(stageFoes(fightStage()).map(f=>f.id));}).catch(()=>{$('#startbtn').textContent='Neu laden';$('#startbtn').disabled=false;$('#startbtn').dataset.a='neu';});
 $('#title').addEventListener('pointerdown',e=>{if(!e.target.closest('#startbtn')){Klang.start(S);Klang.music('titel');}});
 // Die Adressleiste des Handys ändert beim Scrollen die Höhe: dann nur Kampf und Portal anpassen, nie die Liste unter dem Finger neu bauen
 let rz,rzB=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const breit=Math.abs(innerWidth-rzB)>1;rzB=innerWidth;if(!started)return titleArt();if(tab==='kampf')sizeArena();else if(breit||tab==='portal')render();},150);});
