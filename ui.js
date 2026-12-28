@@ -611,10 +611,10 @@ setInterval(()=>{if(!started||down||rollt)return;regenKeys(S);tageswechsel(S);if
 let bereit=false;
 function titleBtn(){if(!bereit)return;const b=$('#startbtn'),w=!!S.n.pull;b.disabled=false;b.textContent=w?'Weiterspielen':'Spielen';}
 /* Je Fraktion ein Held in eigener Titelpose. [Bild, x von der Mitte, y vom Boden, Fußmitte im Bild, gespiegelt, Farbe] */
-// Titel: ein gemaltes Bild, 208 Punkte breit, immer ganzzahlig vergrößert. Darüber Funken, Sterne im Tor und ein ruhiges Glimmen der hellen Farben.
+// Titel: ein gemaltes Bild, 240 x 517 Punkte (bau15.py), immer ganzzahlig vergrößert. Darüber Funken, Sterne im Tor und ein ruhiges Glimmen der hellen Farben.
 const TB={};for(const[n,p]of[['bild','titel/bild.webp'],['logo','titel/logo.png']]){const i=new Image();i.onload=()=>titleArt();i.src=p;TB[n]=i;}
 const da=i=>i.complete&&i.naturalWidth>0,ruhig=matchMedia('(prefers-reduced-motion:reduce)');
-let TG=null,tLauf=0;const TOR={x:.49,y:.33,r:.31},KOPF=179,FUSS=361,FC=['#ff8a3c','#ffe08a','#b46cff','#5cc8ff','#7be07a'];
+let TG=null,tLauf=0;const TOR={x:.49,y:.322,r:.3},KOPF=262,FUSS=396,FC=['#ff8a3c','#ffe08a','#b46cff','#5cc8ff','#7be07a'];
 const ARM=i=>(i%5)*1.2566+.35+Math.sin(i*7.3)*.16;
 const FUNKEN=Array.from({length:40},(_,i)=>({x:(i*.6180)%1,p:(i*.3819)%1,v:.03+(i%5)*.009,w:ARM(i),f:FC[i%5],g:i%5?1:2}));
 function titelBild(t){if(!TG)return;const{c,W,H,k,grund,hell,ox,oy,bw,bh}=TG,g=c.getContext('2d'),s=ruhig.matches?0:t/1000,wenig=OPT.wenig;g.setTransform(k,0,0,k,0,0);g.imageSmoothingEnabled=false;g.drawImage(grund,0,0);
@@ -630,7 +630,7 @@ function ebeneFertig(im,hell){const c=document.createElement('canvas'),W=im.widt
   if(hell){const d=g.getImageData(0,0,W,H),a=d.data;let n=0;for(let i=0;i<a.length;i+=4){if(a[i+3]<128||!hell(a[i],a[i+1],a[i+2]))a[i+3]=0;else n++;}if(n<40)return null;g.putImageData(d,0,0);}return c;}
 function titleArt(){if(!started)titelBau();
   const b=$('#back');b.width=Math.ceil(rahmen().width/3);b.height=Math.ceil(rahmen().height/3);const bg=b.getContext('2d');bg.drawImage(drawScene(0,b.width,b.height),0,0);}
-function titelBau(){const c=$('#titleart'),q=devicePixelRatio||1,w=rahmen().width*q,h=rahmen().height*q,b=TB.bild,bw=208,bh=448,k=Math.max(1,Math.ceil(Math.max(w/bw,h/bh)-.02)),W=Math.ceil(w/k),H=Math.ceil(h/k),L=TB.logo;
+function titelBau(){const c=$('#titleart'),q=devicePixelRatio||1,w=rahmen().width*q,h=rahmen().height*q,b=TB.bild,bw=240,bh=517,k=Math.max(1,Math.ceil(Math.max(w/bw,h/bh)-.02)),W=Math.ceil(w/k),H=Math.ceil(h/k),L=TB.logo;
   if(c.width!==W*k||c.height!==H*k){c.width=W*k;c.height=H*k;c.style.width=W*k/q+'px';c.style.height=H*k/q+'px';}
   // Beschnitten wird seitlich gleich viel, in der Höhe so, dass die Füße (FUSS) über dem Untertitel stehen und die Köpfe (KOPF) unter dem Schriftzug
   const pt=$('#title .logo p').getBoundingClientRect().top-rahmen().top,obenFrei=Math.round(H*.055)+(L?Math.round(L.height*Math.min(1,(W-12)/L.width)):0);

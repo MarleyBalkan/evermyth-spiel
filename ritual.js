@@ -43,6 +43,12 @@ function element(q,f,X,B,t,vorn,o={}){const C=FARBE[f],n=Math.round((o.n||26)*(O
   else if(f==='wurzel'){const d=Math.sin(t*3+i*1.7);q.fillRect(x,y,d>.2?4:3,d>.2?2:3);q.fillStyle=C[1];q.fillRect(x+1,y+1,1,1);}
   else if(f==='grab'){const w=Math.round(Math.sin(t*6+i));q.fillRect(x-1,y-1,3,3);q.fillRect(x+w,y-4,1,3);if(k){q.fillStyle='#fff';q.fillRect(x,y,1,1);}}
   else{const g=k*(1+(Math.sin(t*4+i*2)>0));q.fillRect(x-g,y,g*2+1,1);q.fillRect(x,y-g,1,g*2+1);}}}
+/* Bodeneffekt der Fraktion ab 4 Sternen (fx/boden.png aus bau15.py): Lavaring, Brandung, Wurzelkranz, Geisterfeuer, Lichtfedern. Vier gemalte Stufen, u in Sekunden.
+   Der Held steht in der Mitte des Rings: erst die hintere Hälfte (vorn=false), dann der Held, dann die vordere */
+const BOD={im:null,w:96,h:104,y:86,z:['glut','flut','wurzel','grab','licht'],dauer:1.7};window.bild('fx/boden.png').then(im=>{BOD.im=im;});
+function bodenFx(q,f,X,B,u,vorn,z=2){const r=BOD.z.indexOf(f),D=BOD.dauer;if(!BOD.im||r<0||u<0||u>=D)return;const s=u<.12?0:u<.26?1:u<D-.5?2:3,a=u>D-.3?Math.ceil((D-u)/.075)/4:1,oben=vorn?BOD.y:0,h=vorn?BOD.h-BOD.y:BOD.y;
+  const mal=()=>q.drawImage(BOD.im,s*BOD.w,r*BOD.h+oben,BOD.w,h,Math.round(X)-BOD.w*z/2,Math.round(B)+(oben-BOD.y)*z,BOD.w*z,h*z);
+  q.save();q.imageSmoothingEnabled=false;q.globalAlpha=a;mal();if(s===2&&!OPT.wenig){q.globalCompositeOperation='lighter';q.globalAlpha=u<.34?.55:[.05,.16,.26,.16][Math.floor(u*9)%4];mal();}q.restore();}
 // Weiches Leuchten in flachen Stufen, das sich über das Bild legt statt es zu verdecken
 function schein(q,x,y,R,c,a=1){const alt=q.globalCompositeOperation;q.globalCompositeOperation='lighter';q.fillStyle=c;for(let i=0;i<6;i++){const r=R*(1-i*.15);q.globalAlpha=.055*a;for(let j=-Math.floor(r);j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j)*.86);q.fillRect(Math.round(x)-w,Math.round(y)+j,w*2,1);}}q.globalAlpha=1;q.globalCompositeOperation=alt;}
 // Beschwörungskristall (fx/w_kristall.png): 0 ganz, 1 mit Rissen, 2 zerspringt. Graustufen, eingefärbt in der Farbe der Seltenheit. auf = wie weit er aus dem Boden gewachsen ist
@@ -205,11 +211,11 @@ const Ritual=(()=>{
     if(t>0&&!hall.h_an){hall.h_an=1;ring(X,B-90,W*.6,'#ffffff',{l:.35,w:3});if(r<2)Klang.play('karte',{v:.8});else if(leg)Klang.play('ulti_'+d.f,{v:.6});else Klang.play('schild',{v:.6});}
     if(u>=0&&!hall.h_da){hall.h_da=1;ruck=Math.max(ruck,leg?12:r>1?7:4);if(r>1){blende=leg?.8:.4;blendeC=leg?'#fff3b0':R[1];}ring(X,B,W*.6,C[2],{f:.26,l:.5,w:3});if(r>1)ring(X,B-54,W*.8,R[1],{l:.6,w:3});funke(X,B-(r>1?54:10),leg?90:r>1?46:18,[C[2],C[3],'#fff'],leg?210:r>1?150:110,{auf:50,g:150});Klang.play(leg?'legendaer':r>1?'episch':'magie_'+d.f,{v:r>1?1:.8});if(r>1)Klang.play('wucht',{v:.8});}
     if(ult&&uu>.35&&!hall.h_ul){hall.h_ul=1;Klang.play('ulti_'+d.f,{v:.3});ruck=Math.max(ruck,3);funke(X,B-54,30,[C[2],C[3]],130,{g:20});}
-    g.setTransform(K,0,0,K,0,0);if(leg)wesen(g,d.f,X,B-6,t-.12,false,2,W/2);if(ult)putFx(g,'ulti',d.f,Math.min(.99,Math.max(0,(uu-.25)/.75)),X,B+4,0,2);stoss(d.f,X,B,u,false);
+    g.setTransform(K,0,0,K,0,0);if(leg)wesen(g,d.f,X,B-6,t-.12,false,2,W/2);if(r>1)bodenFx(g,d.f,X,B,u-.05,false);stoss(d.f,X,B,u,false);
     // Heraustreten: einfache Helden in drei schnellen Schritten, ab 4 Sternen erst als Schattenriss
     if(u<0&&r>1){const e=weich(t/(A*.7));if(t>.05)schattenriss(q.id,X,Math.round(B-(1-e)*18),'#0a0716',C[2],Math.min(1,t/.2));}
     else if(t>0){const st=r<2?Math.min(2,Math.floor(t/.045)):2,z=Math.round((1.4+st*.3)*K)/K,y=B-(2-st)*9,an2=ult?'ult':'idle',fr=ult?uu:(uhr*.5)%1,w=u<0?1:1-u/.22;if(st>1)putSchatten(g,q.id,'idle',0,X,B,0,z/U);putFig(g,q.id,an2,fr,X,y,0,0,z/U);if(w>0){g.globalAlpha=w;putFig(g,q.id,an2,fr,X,y,0,1,z/U);g.globalAlpha=1;}}
-    g.setTransform(K,0,0,K,0,0);if(leg)wesen(g,d.f,X,B-6,t-.12,true,2,W/2);stoss(d.f,X,B,u,true);if(r>1&&u>0)element(g,d.f,X,B,uhr,true,{n:30,r:W*.44,h:190,tempo:1.1});
+    g.setTransform(K,0,0,K,0,0);if(r>1)bodenFx(g,d.f,X,B,u-.05,true);if(leg)wesen(g,d.f,X,B-6,t-.12,true,2,W/2);stoss(d.f,X,B,u,true);if(r>1&&u>0)element(g,d.f,X,B,uhr,true,{n:30,r:W*.44,h:190,tempo:1.1});
     if(leg&&!OPT.wenig&&u>=0&&u<.07){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W*K,H*K);g.globalCompositeOperation='source-over';g.setTransform(K,0,0,K,0,0);}
     tafel(q,u-(r>1?.18:0),ty);perlen();if(t>DAUER(r))naechster();}
   // Seltenheit und Sterne oben, Name und Titel im Band, darunter ein Satz aus der Geschichte oder der Hinweis auf die Fusion. s = Sekunden seit der Name da ist
@@ -316,12 +322,12 @@ const Ritual=(()=>{
     if(t>=land&&!hall['land'+si]){klang('land'+si,'wucht',{v:.9});ruck=leg?9:6;ring(X,B,W*.7,C[3],{f:.26,l:.5,w:4});ring(X,B,W*.5,C[2],{f:.26,l:.75,w:3});ring(X,cy,W*.8,C[2],{l:.6,w:2});funke(X,B,46,[C[2],C[3],'#fff'],150,{auf:50,g:170});funke(X,B,leg?34:14,['#6a6478','#48424f','#8c8698'],leg?190:120,{auf:90,g:330,l:1.4});}
     const uu=(t-1.2)/.95,ult=uu>0&&uu<1;if(uu>.4&&!hall['ult'+si]){klang('ult'+si,'ulti_'+d.f,{v:.35});ruck=Math.max(ruck,3);funke(X,cy,34,[C[2],C[3]],130,{g:20});ring(X,cy,W*.6,C[3],{l:.5,w:3});}
     g.setTransform(K,0,0,K,0,0);if(leg){wesen(g,wer,X,B-6,uw,false,2,W/2);if(uw>0&&!hall['we'+si]){hall['we'+si]=1;Klang.play('ulti_'+d.f,{v:.5});}}
-    g.setTransform(K,0,0,K,0,0);if(ult)putFx(g,'ulti',d.f,Math.min(.99,Math.max(0,(uu-.25)/.75)),X,B+4,0,2);
+    g.setTransform(K,0,0,K,0,0);if(x.r>1)bodenFx(g,d.f,X,B,t-1.3,false);
     putSchatten(g,x.id,'idle',0,X,B,0,z);const an2=ult?'ult':'idle',fr=ult?uu:(uhr*.5)%1,weiss=t<land?0:1-weich((t-land-.1)/.35);if(t>=land)putFig(g,x.id,an2,fr,X,B,0,0,z);
     // Der Kristall auf der Plattform bekommt Risse, zerspringt und gibt den Helden frei
     if(weiss>0){g.globalAlpha=weiss;putFig(g,x.id,an2,fr,X,B,0,1,z);g.globalAlpha=1;}
     g.setTransform(K,0,0,K,0,0);if(t<land){const n=t>land*.4?1:0;kristall(g,X+(n?(Math.floor(uhr*34)%2?1:-1)*(t>land*.75?2:1):0),B+4,2,n,KC,1);}else if(t<land+.26)kristall(g,X,B+4,2,2,KC);
-    if(leg)wesen(g,wer,X,B-6,uw,true,2,W/2);if(t>land)element(g,d.f,X,B,uhr,true,{n:30,r:R*1.05,h:190,tempo:1.1});
+    if(x.r>1)bodenFx(g,d.f,X,B,t-1.3,true);if(leg)wesen(g,wer,X,B-6,uw,true,2,W/2);if(t>land)element(g,d.f,X,B,uhr,true,{n:30,r:R*1.05,h:190,tempo:1.1});
     // Einschlag wie im Manga: für einen Wimpernschlag kehren sich alle Farben um
     if(leg&&!OPT.wenig&&t>=land&&t<land+.07){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W*K,H*K);g.globalCompositeOperation='source-over';g.setTransform(K,0,0,K,0,0);}
     if(t<land&&t>land*.4)for(let i=0;i<2;i++)P.push({x:X+zu(-30,30),y:B-zu(10,170),vx:zu(-90,90),vy:zu(-60,30),g:160,l:.5,t:0,c:i%2?'#fff':KC[1],s:2});

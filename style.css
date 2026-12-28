@@ -111,7 +111,13 @@ label.vol{display:grid;grid-template-columns:90px 1fr 44px;gap:10px;align-items:
 .nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* --tp = Größe eines Titelpunkts; die Schrift hat 10 Punkte je em und liegt so genau im Raster des Bildes */
 .logo p{margin:auto 0 calc(var(--tp,2px)*7);font-size:calc(var(--tp,2px)*10/.95);line-height:1.25;color:#e8dcff;text-shadow:0 var(--tp,2px) 0 #0c0a20,var(--tp,2px) 0 0 #0c0a20,calc(var(--tp,2px)*-1) 0 0 #0c0a20,0 calc(var(--tp,2px)*-1) 0 #0c0a20,0 calc(var(--tp,2px)*2) 0 #0c0a20}
-.logo .btn{min-width:58cqw;min-height:62px;font-size:calc(var(--tp,2px)*15/.95)}
+/* Startknopf: dunkler Stein mit feiner Goldkante, abgestufte Ecken im Raster des Titelbilds, dahinter ein ruhig atmendes Licht */
+#startbtn{--e:var(--tp,2px);position:relative;border:0;border-image:none;min-width:calc(var(--e)*116);min-height:max(52px,calc(var(--e)*28));padding:0 calc(var(--e)*10) calc(var(--e)*1);font-size:calc(var(--e)*10/.95);letter-spacing:calc(var(--e)*.5);color:#ffe9b0;text-shadow:0 var(--e) 0 #0a0616;background:none;isolation:isolate}
+#startbtn::before,#startbtn::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(calc(var(--e)*3) 0,calc(100% - var(--e)*3) 0,calc(100% - var(--e)*3) var(--e),calc(100% - var(--e)) var(--e),calc(100% - var(--e)) calc(var(--e)*3),100% calc(var(--e)*3),100% calc(100% - var(--e)*3),calc(100% - var(--e)) calc(100% - var(--e)*3),calc(100% - var(--e)) calc(100% - var(--e)),calc(100% - var(--e)*3) calc(100% - var(--e)),calc(100% - var(--e)*3) 100%,calc(var(--e)*3) 100%,calc(var(--e)*3) calc(100% - var(--e)),var(--e) calc(100% - var(--e)),var(--e) calc(100% - var(--e)*3),0 calc(100% - var(--e)*3),0 calc(var(--e)*3),var(--e) calc(var(--e)*3),var(--e) var(--e),calc(var(--e)*3) var(--e))}
+#startbtn::before{background:linear-gradient(#ffe08a 0 30%,#d99a3a 30% 70%,#8a5220 70%)}
+#startbtn::after{inset:var(--e);background:linear-gradient(#3d2a6e 0 calc(var(--e)*1),#2a1c52 0 48%,#20153f 48% calc(100% - var(--e)*2),#150c2c 0)}
+#startbtn:not(:disabled){animation:startlicht 3.6s ease-in-out infinite}@keyframes startlicht{50%{filter:brightness(1.16) drop-shadow(0 0 calc(var(--tp,2px)*3) rgba(190,130,255,.55))}}
+#startbtn:active{transform:translateY(var(--tp,2px));animation:none}#startbtn:disabled{color:#9a90bc}#startbtn:disabled::before{background:#4a4258}
 @keyframes logo{from{opacity:0;transform:translateY(-14px)}}
 /* Nur Hochformat: Auf breiten Bildschirmen steht das Spiel als Handy-Säule in der Mitte. transform macht #handy zum Bezug für alles mit position:fixed */
 #handy{position:absolute;inset:0;margin:0 auto;width:min(100%,max(430px,60dvh));overflow:hidden;transform:translateZ(0);container-type:inline-size;background:var(--deep);box-shadow:0 0 0 3px var(--k),0 0 0 6px #5a4a94,0 0 60px 20px #000}
