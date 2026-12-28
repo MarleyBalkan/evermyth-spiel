@@ -12,7 +12,7 @@ const ROLE={
   schuetze:{name:'Fernkampf',icon:'bogen',hp:.8,atk:1.3,def:.7,spd:1},
   heiler:{name:'Heiler',icon:'herz',hp:.95,atk:.95,def:.9,spd:1},
 };
-const RAR=[{name:'Gewöhnlich',c:'#a9b4bd',t:'#b4bcd0'},{name:'Selten',c:'#56b4f4',t:'#6cbcff'},{name:'Episch',c:'#c284f4',t:'#cc94ff'},{name:'Legendär',c:'#fbb92e',t:'#ffc24a'},{name:'Mythisch',c:'#ff6b5e',t:'#ff7a6c'}];// c Rahmen, t Schrift
+const RAR=[{name:'Gewöhnlich',c:'#a9b4bd',t:'#b4bcd0'},{name:'Selten',c:'#56b4f4',t:'#6cbcff'},{name:'Episch',c:'#c284f4',t:'#cc94ff'},{name:'Legendär',c:'#fbb92e',t:'#ffc24a'},{name:'Mythisch',c:'#ff6b5e',t:'#ff7a6c'},{name:'Secret',c:'#d8d8e4',t:'#ffffff'}];// c Rahmen, t Schrift
 const HRAR=[...RAR.slice(0,4),{name:'Secret',c:'#d8d8e4',t:'#ffffff'}];HRAR[-1]={name:'Einfach',c:'#9a7a58',t:'#c8a880'}; // Seltenheit der Helden: r 1 bis 3 = 3 bis 5 Sterne, 4 = Secret
 // Fähigkeiten bestehen aus Bausteinen (op). m = Vielfaches des Angriffs, t = Dauer in Sekunden.
 const HERO={
@@ -198,7 +198,7 @@ const QUESTS=[
   {t:'Besiege den ersten Boss (Stufe 10)',g:'kampf',f:s=>[s.stage-1,10],r:{kristall:600,schluessel:2}},
   {t:'Lerne 2 Talente',g:'helden',f:s=>[s.n.talent,2],r:{kristall:200}},
   {t:'Gewinne einen Dungeon',g:'dungeon',f:s=>[s.n.dungeon,1],r:{kristall:300}},
-  {t:'Werte ein Teil 5-mal auf',g:'schmiede',f:s=>[s.n.bestUp,5],r:{gold:3000}},
+  {t:'Fusioniere ein Teil bis +1',g:'schmiede',f:s=>[s.n.bestUp,1],r:{gold:3000}},
   {t:'Fordere den Splittertitan heraus',g:'dungeon',f:s=>[s.n.titan,1],r:{kristall:400}},
   {t:'Erreiche Stufe 21',g:'kampf',f:s=>[s.stage-1,20],r:{kristall:800,schluessel:3}},
   {t:'Sammle 10 verschiedene Helden',g:'portal',f:s=>[Object.keys(s.index).length,10],r:{kristall:800}},
@@ -212,5 +212,11 @@ const FORM={waffe:{raserei:'Dolche',bollwerk:'Hammer',falke:'Bogen',zorn:'Axt',b
 const BOSSNAME={magma:{waffe:'Magmahammer',helm:'Schlackenhelm',ruestung:'Kolosspanzer',ring:'Glutherzring'},richter:{waffe:'Richtklinge',helm:'Totenhaube',ruestung:'Seelenpanzer',ring:'Urteilsring'},
   tiefe:{waffe:'Flutzepter',helm:'Schwingen der Tiefe',ruestung:'Schuppenwams',ring:'Perlauge'},titan:{waffe:'Weltenspalter',helm:'Titanenhelm',ruestung:'Splitterharnisch',ring:'Kernring'}};
 // Chance auf ein Boss-Teil pro Sieg: mit Schlüssel, auf der Jagd ohne Schlüssel, beim Splittertitan
-const BEUTE={key:.06,jagd:.003,titan:.08};
+const BEUTE={key:.06,jagd:.003,titan:.08,secret:.005};
+/* Secret-Ausrüstung: Splitter des Ewigen Spiegels. Nur beim Splittertitan, sobald Stufe 100 geschafft ist. subs = feste Zusatzwerte in Punkten wie bei normalen Teilen */
+const SECTEIL={
+  mond:{slot:'waffe',n:'Mondbiss',d:'Jeder 10. normale Angriff trifft alle Gegner.',subs:{atkp:3,spdp:2,crit:2,cd:2},l:'In der Nacht, als Nyxaria den Mond verschlang, blieb ihr ein Stück davon zwischen den Zähnen. Jemand hat es zur Klinge geschliffen. Seitdem hat sie Hunger, und beim zehnten Hieb wird niemand mehr verschont.'},
+  orakel:{slot:'helm',n:'Blick des Orakels',d:'Startet jeden Kampf mit voller Ulti-Energie.',subs:{hpp:2,atkp:3,spdp:2,crit:2},l:'Das Orakel sah jeden Kampf, bevor er begann, nur den eigenen Tod sah es nie. Als der Spiegel zerbrach, fiel sein letzter Blick in diesen Helm. Wer ihn trägt, weiß schon, wie es ausgeht.'},
+  mantel:{slot:'ruestung',n:'Mantel der Langen Nacht',d:'Der erste tödliche Treffer im Kampf lässt den Träger bei 1 Leben. Danach ist er 3 Sekunden unverwundbar.',subs:{hpp:3,defp:3,spdp:1,atkp:1},l:'Es gab eine Nacht, die hundert Jahre dauerte. Die Überlebenden webten aus ihrem letzten Dunkel einen Mantel. Der Tod greift hinein und findet beim ersten Mal nur Sterne.'},
+  spiegel:{slot:'ring',n:'Splitter des Ewigen Spiegels',d:'Die erste Ulti im Kampf wirkt zweimal.',subs:{atkp:2,crit:3,cd:2,hpp:1},l:'Der Ewige Spiegel zeigte jedem, was er noch werden kann. Der Splittertitan zerschlug ihn und trug die Scherben im Leib. Diese hier hat ihr Gegenüber behalten, und es schlägt mit zu.'}};
 const GUETE=['','Meister','Runen','Königs','Welten'];

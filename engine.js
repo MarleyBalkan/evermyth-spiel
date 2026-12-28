@@ -10,7 +10,7 @@ const RATE={basis:{'-1':.56,0:.34,1:.085,2:.0145,3:.0005},alle:{1:.7842,2:.2,3:.
 function newState(){
   return{v:1,saved:now(),gold:300,essenz:40,kristall:600,schluessel:4,keyT:now(),stage:1,farm:0,auto:true,speed:1,ton:true,volM:.65,volS:.8,fps:60,wenig:false,
     heroes:{},team:[null,null,null,null,null],index:{},lohn:{},nextHero:1,jagd:null,platz:PLATZ0,tut:0,
-    items:[],nextItem:1,beutel:BAG0,autoV:-1,pity:0,frei:{basis:0,alle:0},chestT:now(),chestI:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
+    items:[],nextItem:1,iidx:{},beutel:BAG0,autoV:-1,pity:0,frei:{basis:0,alle:0},chestT:now(),chestI:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
     rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
     tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
     n:{truhe:0,lvl:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
@@ -26,7 +26,7 @@ const stapelbar=(s,u,on)=>{const h=s.heroes[u];return HERO[hid(u)].r<=1&&h.lv===
 function belegt(s){const on=getragen(s),k=new Set();let n=0;for(const u in s.heroes){if(stapelbar(s,u,on))k.add(hid(u));else n++;}return n+k.size;}
 function addHero(s,id){const uid=id+'~'+s.nextHero++,neu=!s.index[id];s.heroes[uid]=newHero(id);if(HERO[id].r===4)s.heroes[uid].lock=true;s.index[id]=1;return{uid,neu};}
 // Alte Spielstände: Doppelte lagen als Zähler am Helden, jetzt werden daraus einzelne Exemplare
-function altStand(s,d){if(d.chestI===undefined)s.chestI=s.chestT;const z=Object.values(s.pityB||{});if(z.length){s.pity=Math.min(PITY-1,Math.max(s.pity||0,...z));s.pityB={};}if(d.tut!==undefined)return s;s.tut=99;for(const u of Object.keys(s.heroes)){const h=s.heroes[u],id=hid(u),n=addHero(s,id).uid;s.heroes[n]={id,lv:h.lv,aw:h.aw||0,tal:h.tal||[0,0,0]};delete s.heroes[u];
+function altStand(s,d){itemStufe(s);teileUmbauen(s);if(d.chestI===undefined)s.chestI=s.chestT;const z=Object.values(s.pityB||{});if(z.length){s.pity=Math.min(PITY-1,Math.max(s.pity||0,...z));s.pityB={};}if(d.tut!==undefined)return s;s.tut=99;for(const u of Object.keys(s.heroes)){const h=s.heroes[u],id=hid(u),n=addHero(s,id).uid;s.heroes[n]={id,lv:h.lv,aw:h.aw||0,tal:h.tal||[0,0,0]};delete s.heroes[u];
     s.team=s.team.map(x=>x===u?n:x);s.items.forEach(i=>{if(i.on===u)i.on=n;});for(let k=h.dup||0;k>0;k--)addHero(s,id);}
   s.platz=Math.min(PLATZ_MAX,Math.max(s.platz,Math.ceil(belegt(s)/PLATZ_PLUS)*PLATZ_PLUS));return s;}
 const kosten=lv=>{const r={gold:0,essenz:0};for(let l=1;l<lv;l++){r.gold+=costGold(l);r.essenz+=costEss(l);}return r;};
@@ -53,55 +53,72 @@ const talUsed=h=>h.tal[0]+h.tal[1]+h.tal[2];
 /* ---------- Ausrüstung ---------- */
 const itemMain=i=>SLOT[i.slot].main?'flat':'pct';
 function rollRar(luck=0,min=0){const x=Math.random()/(1+luck);let r=x<.004?4:x<.03?3:x<.13?2:x<.45?1:0;return Math.max(r,min);}
-function makeItem(s,ilv,o={}){
+// Teile haben keine Stufe: Alle wachsen mit der höchsten geschafften Stufe mit (seit 28.12.2026). ITEMST wird bei jedem Rechnen neu gesetzt
+let ITEMST=1;const itemStufe=s=>ITEMST=Math.max(1,s.stage-1);
+function makeItem(s,o={}){
   const slot=o.slot||pick(Object.keys(SLOT)),r=o.r??rollRar(o.luck,o.min),keys=Object.keys(SUBS);const subs={};
-  for(let k=0;k<Math.min(4,r+(r>3?0:0));k++){const a=pick(keys.filter(q=>!subs[q]));subs[a]=1;}
-  const it={id:s.nextItem++,slot,r,ilv:Math.max(1,ilv),up:0,set:o.set||pick(Object.keys(SETS).filter(k=>!SETS[k].b)),subs,on:null,lock:false};
+  for(let k=0;k<Math.min(4,r);k++){const a=pick(keys.filter(q=>!subs[q]));subs[a]=1;}
+  const it={id:s.nextItem++,slot,r,set:o.set||pick(Object.keys(SETS).filter(k=>!SETS[k].b)),subs,on:null,lock:false};
   if(!SLOT[slot].main)it.main=pick(RINGMAIN);if(r>1)it.e=pick(eigenFuer(slot));
   return it;}
+// Secret-Teile: r 5, set 'sec', kein Set, keine Fusion, immer geschützt
+function secTeil(s,k){const d=SECTEIL[k],i={id:s.nextItem++,slot:d.slot,r:5,set:'sec',sec:k,subs:{...d.subs},on:null,lock:true};if(d.slot==='ring')i.main='atkp';s.items.push(i);fund(s,i);return i;}
+// Item-Index: 0/fehlt = nie gefunden, 1 = gefunden, 2 = Belohnung abgeholt. Die Seltenheit ist egal
+const iKey=i=>i.sec||i.slot+'_'+i.set,fund=(s,i)=>{const k=iKey(i);if(!s.iidx[k])s.iidx[k]=1;};
 // Besonderheit eines Teils. Teile aus älteren Spielständen bekommen eine feste nach ihrer Nummer
-const eigenFuer=slot=>Object.keys(EIGEN).filter(k=>EIGEN[k].p.includes(slot)),eigen=i=>{if(i.r<2)return null;if(EIGEN[i.e])return i.e;const L=eigenFuer(i.slot);return L[i.id%L.length];};
-// Fusion: jedes gleiche Teil gibt +10 % auf alle Werte, höchstens +5 (i.f). Das Aufwerten mit Gold (i.up) ist davon unabhängig
-const FUS_MAX=5,fusMul=i=>1+(i.f||0)*.1;
-const eigenVal=i=>EIGEN[eigen(i)].v*(1+(i.r-2)*.4)*fusMul(i),grundBonus=i=>{const[k,v]=SETS[i.set].g;return[k,v*(1+i.r*.15)*fusMul(i)];};
+const eigenFuer=slot=>Object.keys(EIGEN).filter(k=>EIGEN[k].p.includes(slot)),eigen=i=>{if(i.r<2||i.sec)return null;if(EIGEN[i.e])return i.e;const L=eigenFuer(i.slot);return L[i.id%L.length];};
+// Fusion: i.f = 0 bis 5, jede Stufe ist so stark wie früher drei Gold-Aufwertungen. Ein Secret-Teil ist so stark wie ein mythisches auf +5
+const FUS_MAX=5,fusMul=i=>1+(i.sec?FUS_MAX:i.f||0)*.27,rW=i=>Math.min(4,i.r);
+const eigenVal=i=>EIGEN[eigen(i)].v*(1+(i.r-2)*.4),grundBonus=i=>{const[k,v]=SETS[i.set].g;return[k,v*(1+i.r*.15)];};
 // Anteil am Grundwert: ein gewöhnliches Teil gibt etwa 18 %, ein mythisches etwa 60 %.
-const itemPow=i=>(.18+.105*i.r)*(1+i.up*.09)*fusMul(i);
-function itemFlat(i){const st=SLOT[i.slot].main;return Math.round(BASE[st]*growth(i.ilv)*itemPow(i));}
-const ringVal=i=>SUBS[i.main].v*(2.2+i.r*1.1)*(1+i.up*.09)*fusMul(i);
-const subVal=(k,n,i)=>SUBS[k].v*n*1.35*fusMul(i);
-const itemScore=i=>Math.round((growth(i.ilv)*itemPow(i)*(SLOT[i.slot].main?1:1)+Object.entries(i.subs).reduce((a,[k,n])=>a+n*.05*growth(i.ilv),0))*100);
-const upCost=i=>Math.round(26*Math.pow(1.075,i.ilv)*(1+i.r*.5)*Math.pow(1.24,i.up));
-const sellVal=i=>Math.round(14*Math.pow(1.072,i.ilv)*(1+i.r*1.2)*(1+i.up*.4));
-function upgradeItem(i){i.up++;if(i.up%3===0){const ks=Object.keys(i.subs),all=Object.keys(SUBS);
-    if(ks.length<4&&(Math.random()<.5||!ks.length)){const a=pick(all.filter(k=>!i.subs[k]));i.subs[a]=1;return a;}const a=pick(ks);i.subs[a]++;return a;}return null;}
-// Gleiches Teil = gleiches Set, gleicher Platz, gleiche Seltenheit. Getragene, geschützte und selbst fusionierte Teile werden nie verbraucht, die schwächsten zuerst
-const gleiche=(s,i)=>s.items.filter(x=>x!==i&&x.set===i.set&&x.slot===i.slot&&x.r===i.r&&!x.on&&!x.f);
-const itemOpfer=(s,i)=>gleiche(s,i).filter(x=>!x.lock).sort((a,b)=>a.up-b.up||a.ilv-b.ilv);
-const upGold=i=>{let g=0;for(let u=0;u<i.up;u++)g+=upCost({...i,up:u});return g;};
-// Verbrauchte Teile geben ihr Aufwert-Gold zurück, und das Hauptteil übernimmt die höchste Stufe
-function verbrauche(s,i,L){for(const x of L){s.gold+=upGold(x);i.ilv=Math.max(i.ilv,x.ilv);}s.items=s.items.filter(x=>!L.includes(x));}
-const fusGeht=(s,i)=>(i.f||0)<FUS_MAX&&itemOpfer(s,i).length>0;
-function itemFusion(s,i){if(!fusGeht(s,i))return false;verbrauche(s,i,itemOpfer(s,i).slice(0,1));i.f=(i.f||0)+1;return true;}
-// Hochschmelzen: 3 gleiche Teile werden 1 Teil der nächsten Seltenheit. Schon fusionierte Exemplare zählen mit, übrige kommen einzeln zurück
-const schmelzGeht=(s,i)=>i.r<4&&Math.min(2,i.f||0)+itemOpfer(s,i).length>=2;
-function schmelzen(s,i){if(!schmelzGeht(s,i))return false;const drin=Math.min(2,i.f||0),rest=(i.f||0)-drin;verbrauche(s,i,itemOpfer(s,i).slice(0,2-drin));for(let k=0;k<rest;k++)s.items.push(makeItem(s,i.ilv,{set:i.set,slot:i.slot,r:i.r}));
-  const alt=eigen(i);i.f=0;i.r++;const frei=Object.keys(SUBS).filter(k=>!i.subs[k]);if(Object.keys(i.subs).length<4)i.subs[pick(frei)]=1;else i.subs[pick(Object.keys(i.subs))]++;if(i.r>1)i.e=alt||pick(eigenFuer(i.slot));return true;}
+const itemPow=i=>(.18+.105*rW(i))*fusMul(i);
+function itemFlat(i){const st=SLOT[i.slot].main;return Math.round(BASE[st]*growth(ITEMST)*itemPow(i));}
+const ringVal=i=>SUBS[i.main].v*(2.2+rW(i)*1.1)*fusMul(i);
+const subVal=(k,n)=>SUBS[k].v*n*1.35;
+const itemWert=i=>i.r*10+(i.f||0); // nur zum Sortieren
+const altUpCost=(ilv,r,up)=>Math.round(26*Math.pow(1.075,ilv)*(1+r*.5)*Math.pow(1.24,up));
+const fusGold=i=>altUpCost(ITEMST,i.r,(i.f||0)*3);
+const sellVal=i=>Math.round(14*Math.pow(1.072,ITEMST)*(1+i.r*1.2)*(1+(i.f||0)*1.2));
+// Bei jeder Stufe wird ein Bonus stärker oder ein neuer kommt dazu. i.fb merkt sich welcher, damit Zurücksetzen ihn wieder nehmen kann
+function bonusPlus(i){const ks=Object.keys(i.subs),frei=Object.keys(SUBS).filter(k=>!i.subs[k]),a=ks.length<4&&(Math.random()<.5||!ks.length)?pick(frei):pick(ks);i.subs[a]=(i.subs[a]||0)+1;return a;}
+// Gleiches Teil = gleiches Set, gleicher Platz, gleiche Seltenheit, auf +0, nicht angelegt. Von selbst gewählt werden nur ungeschützte (itemOpfer), von Hand darf man alle nehmen
+const gleiche=(s,i)=>i.sec?[]:s.items.filter(x=>x!==i&&!x.sec&&x.set===i.set&&x.slot===i.slot&&x.r===i.r&&!x.on&&!x.f);
+const itemOpfer=(s,i)=>gleiche(s,i).filter(x=>!x.lock);
+const opferOk=(s,i,L,n)=>{const G=gleiche(s,i);return L.length===n&&new Set(L).size===n&&L.every(x=>G.includes(x));};
+const fusGeht=(s,i)=>!i.sec&&(i.f||0)<FUS_MAX&&itemOpfer(s,i).length>0;
+function itemFusion(s,i,x){itemStufe(s);const g=fusGold(i);if(i.sec||(i.f||0)>=FUS_MAX||!opferOk(s,i,[x],1)||s.gold<g)return null;s.gold-=g;s.items=s.items.filter(q=>q!==x);
+  (i.ein=i.ein||[]).push({...x,lock:false});const b=bonusPlus(i);(i.fb=i.fb||[]).push(b);i.f=(i.f||0)+1;s.n.bestUp=Math.max(s.n.bestUp,i.f);return b;}
+// Zurücksetzen: auf +0, alle wirklich eingesetzten Teile kommen zurück, das Gold nicht
+function zurueck(s,i){if(!i.f)return 0;for(const k of i.fb||[])if(i.subs[k]&&--i.subs[k]<1)delete i.subs[k];const L=i.ein||[];s.items.push(...L);delete i.ein;delete i.fb;i.f=0;return L.length;}
+// Hochschmelzen: 3 gleiche Teile werden 1 Teil der nächsten Seltenheit. Teile, die schon in der Fusion stecken, zählen mit, übrige kommen zurück
+const drinZahl=i=>Math.min(2,(i.ein||[]).length);
+function schmelzen(s,i,L){const n=2-drinZahl(i);if(i.sec||i.r>3||!opferOk(s,i,L,n))return false;const ein=(i.ein||[]).slice(0,2-n);zurueck(s,i);s.items=s.items.filter(x=>!L.includes(x)&&!ein.includes(x));
+  const alt=eigen(i);i.r++;const frei=Object.keys(SUBS).filter(k=>!i.subs[k]);if(Object.keys(i.subs).length<4)i.subs[pick(frei)]=1;else i.subs[pick(Object.keys(i.subs))]++;if(i.r>1)i.e=alt||pick(eigenFuer(i.slot));return true;}
+// Zwei überzählige Secret-Teile gegen eins, das noch fehlt. Das letzte Exemplar und angelegte Teile bleiben
+const secFehlt=s=>Object.keys(SECTEIL).filter(k=>!s.items.some(i=>i.sec===k));
+const secUeber=s=>Object.keys(SECTEIL).flatMap(k=>s.items.filter(i=>i.sec===k).sort((a,b)=>!!b.on-!!a.on).slice(1).filter(i=>!i.on));
+function secTausch(s,k){const L=secUeber(s).slice(0,2);if(L.length<2||!secFehlt(s).includes(k))return null;s.items=s.items.filter(i=>!L.includes(i));return secTeil(s,k);}
+// Alte Teile: Je drei Gold-Aufwertungen werden eine Fusionsstufe, der Rest kommt als Gold zurück. Schon fusionierte Exemplare zählen dazu, überzählige kommen als Teile zurück
+function teileUmbauen(s){const neu=[];for(const i of s.items){if(i.ilv!==undefined){const up=i.up||0,f0=i.f||0,a=Math.floor(up/3),b=Math.min(f0,FUS_MAX-a);for(let u=a*3;u<up;u++)s.gold+=altUpCost(i.ilv,i.r,u);
+      const fb=[],q={...i.subs};for(let k=0;k<a;k++){const m=Object.keys(q).sort((x,y)=>q[y]-q[x])[0];if(!m)break;if(q[m]>1||Object.keys(q).length>Math.min(4,i.r)){fb.push(q[m]>1?m:Object.keys(q).at(-1));if(--q[fb.at(-1)]<1)delete q[fb.at(-1)];}}
+      const kopie=()=>makeItem(s,{set:i.set,slot:i.slot,r:i.r}),ein=[];for(let k=0;k<b;k++){ein.push(kopie());fb.push(bonusPlus(i));}for(let k=b;k<f0;k++)neu.push(kopie());
+      i.f=a+b;if(i.f){i.fb=fb;i.ein=ein;}delete i.ilv;delete i.up;}fund(s,i);}s.items.push(...neu);s.n.bestUp=Math.max(0,...s.items.map(i=>i.f||0));}
 const gearOf=(s,id)=>s.items.filter(i=>i.on===id);
 
 /* ---------- Heldenwerte ---------- */
 const growth=l=>Math.pow(1.052,l-1);
 function heroStats(s,id,o={}){
-  const h=s.heroes[id]||newHero(hid(id)),d=HERO[hid(id)],R=ROLE[d.role],g=growth(h.lv)*RMULT[d.r]*(1+h.aw*.1),gab=h.aw>=2?1:0;
+  itemStufe(s);const h=s.heroes[id]||newHero(hid(id)),d=HERO[hid(id)],R=ROLE[d.role],g=growth(h.lv)*RMULT[d.r]*(1+h.aw*.1),gab=h.aw>=2?1:0;
   const p={hp:0,atk:0,def:0,spd:0},x={crit:BASE.crit,cd:BASE.cd,ls:0,thorns:0,dr:0,healp:0,shieldp:0,en0:0,enp:0,dot:0,bj:0,ex:0,es:0,s0:0,fr:0},flat={hp:0,atk:0,def:0},keys={};
   const add=(st,v)=>{if(st in p)p[st]+=v;else x[st]+=v;};
   TREE[d.role].forEach((b,i)=>b.nodes.slice(0,h.tal[i]).forEach(n=>{for(const k in n.s)add(k,n.s[k]);if(n.k)keys[n.k]=1;}));
-  const cnt={};for(const i of o.gear||gearOf(s,id)){cnt[i.set]=(cnt[i.set]||0)+1;if(SLOT[i.slot].main)flat[SLOT[i.slot].main]+=itemFlat(i);else add(SUBS[i.main].s,ringVal(i));
-    for(const k in i.subs)add(SUBS[k].s,subVal(k,i.subs[k],i));add(...grundBonus(i));const e=eigen(i);if(e)add(EIGEN[e].s,eigenVal(i));}
+  const cnt={};let sec=0;for(const i of o.gear||gearOf(s,id)){if(i.sec){keys['i_'+i.sec]=1;sec=1;}else cnt[i.set]=(cnt[i.set]||0)+1;if(SLOT[i.slot].main)flat[SLOT[i.slot].main]+=itemFlat(i);else add(SUBS[i.main].s,ringVal(i));
+    for(const k in i.subs)add(SUBS[k].s,subVal(k,i.subs[k]));if(i.sec)continue;add(...grundBonus(i));const e=eigen(i);if(e)add(EIGEN[e].s,eigenVal(i));}
   const sets=[];for(const k in cnt){const n=Math.floor(cnt[k]/SETS[k].n);for(let j=0;j<n;j++){for(const q in SETS[k].s)add(q,SETS[k].s[q]);sets.push(k);}}
   const b=o.bonus||{};for(const k in b)add(k,b[k]);
   if(d.f==='grab')x.ls+=GABE.grab[gab];if(d.f==='licht')x.enp+=GABE.licht[gab];if(h.aw>=4)x.en0+=50;
   const st={hp:Math.round((BASE.hp*g+flat.hp)*R.hp*(1+p.hp)),atk:Math.round((BASE.atk*g+flat.atk)*R.atk*(1+p.atk)),def:Math.round((BASE.def*g+flat.def)*R.def*(1+p.def)),spd:Math.round(BASE.spd*R.spd*(1+p.spd)),...x,keys,sets};
-  st.power=Math.round((st.hp*.16+st.atk*2.2*(1+Math.min(1,st.crit)*(st.cd-1))+st.def*1.1)*(st.spd/100)*(1+x.ls+x.enp*.5+x.healp*.5+x.shieldp*.3+x.dr+x.thorns*.4+x.s0*.6+x.bj*.35+x.ex*.35+x.es*.25+x.fr*.4+x.dot*.15+x.en0*.0015));
+  st.power=Math.round((st.hp*.16+st.atk*2.2*(1+Math.min(1,st.crit)*(st.cd-1))+st.def*1.1)*(st.spd/100)*(1+x.ls+x.enp*.5+x.healp*.5+x.shieldp*.3+x.dr+x.thorns*.4+x.s0*.6+x.bj*.35+x.ex*.35+x.es*.25+x.fr*.4+x.dot*.15+x.en0*.0015)*(sec?1.15:1));
   return st;}
 // Secrets sind Joker: Sie zählen für den Teambonus als jede Fraktion. Ab Fusion 2 legt jeder Joker noch 5 % drauf.
 function teamBonus(s){const b=teamBonus0(s.team),j=s.team.filter(u=>u&&istSecret(u)&&s.heroes[u]?.aw>=2).length;if(!j||!b.s.atk)return b;return{...b,d:`${b.d}, Joker +${j*5} %`,s:{atk:b.s.atk+j*.05,hp:b.s.hp+j*.05}};}
@@ -134,14 +151,14 @@ function chest(s){const sec=Math.min(CHEST_CAP,Math.max(0,(now()-s.chestT)/1000)
 // Teile der Idle-Truhe: alle 30 Minuten 35 % Chance, 12 Stunden lang. Der Zufall hängt fest an der Uhrzeit, Neuladen ändert also nichts. Angefangene Zeit bleibt beim Öffnen erhalten
 const TEIL_MS=30*60e3,TEIL_MAX=24,TEIL_CHANCE=.35;
 function fest(saat,f){const alt=Math.random;let a=(Math.floor(saat/1000)^Math.floor(saat/4294967296)*2654435761)>>>0;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};try{Math.random();return f();}finally{Math.random=alt;}}
-function chestTeile(s){const n=Math.min(TEIL_MAX,Math.max(0,Math.floor((now()-s.chestI)/TEIL_MS))),ilv=Math.max(1,s.stage-1),L=[];
-  for(let k=0;k<n;k++){const i=fest(s.chestI+k*TEIL_MS,()=>Math.random()<TEIL_CHANCE?makeItem(s,ilv,{set:weltSet(ilv)}):null);if(i)L.push(i);}
+function chestTeile(s){const n=Math.min(TEIL_MAX,Math.max(0,Math.floor((now()-s.chestI)/TEIL_MS))),n0=Math.max(1,s.stage-1),L=[];
+  for(let k=0;k<n;k++){const i=fest(s.chestI+k*TEIL_MS,()=>Math.random()<TEIL_CHANCE?makeItem(s,{set:weltSet(n0)}):null);if(i)L.push(i);}
   s.chestI=n===TEIL_MAX?now():s.chestI+n*TEIL_MS;return L;}
 function give(s,r){for(const k of RES)if(r[k])s[k]+=r[k];if(r.rolle)s.rolle.alle+=r.rolle;if(r.brolle)s.rolle.basis+=r.brolle;if(r.frolle)for(const f in FACTION)s.rolle[f]+=r.frolle;for(const f in FACTION)if(r['r_'+f])s.rolle[f]+=r['r_'+f];}
 function regenKeys(s){if(s.schluessel>=KEY_MAX){s.keyT=now();return;}const n=Math.floor((now()-s.keyT)/KEY_MS);if(n>0){s.schluessel=Math.min(KEY_MAX,s.schluessel+n);s.keyT+=n*KEY_MS;}}
 // Beutel: 200 Plätze, erweiterbar wie das Heldeninventar. Legendär und Mythisch werden nie automatisch verkauft, sie passen immer hinein. autoV = bis zu welcher Seltenheit neue Teile gleich verkauft werden (-1 = aus)
 const BAG0=200,BAG_MAX=600,beutelZahl=s=>s.items.filter(x=>!x.on).length;
-function addItem(s,i){if(i.r<3&&(i.r<=s.autoV||beutelZahl(s)>=s.beutel)){i.weg=sellVal(i);s.gold+=i.weg;return false;}s.items.push(i);return true;}
+function addItem(s,i){itemStufe(s);fund(s,i);if(i.r<3&&(i.r<=s.autoV||beutelZahl(s)>=s.beutel)){i.weg=sellVal(i);s.gold+=i.weg;return false;}s.items.push(i);return true;}
 // Fundorte: 70 % der Beute einer Welt kommt aus ihren eigenen Sets, 30 % aus den übrigen normalen. Im Endlos-Teil genauso
 const weltNr=n=>Math.floor((n-1)/10)%10,NORMAL=Object.keys(SETS).filter(k=>!SETS[k].b);
 const weltSet=n=>{const E=REGION[weltNr(n)].set;return pick(Math.random()<.7?E:NORMAL.filter(k=>!E.includes(k)));};
@@ -149,21 +166,21 @@ const fundort=set=>{if(set==='titan')return'Splittertitan';const D=Object.values
 const stufenLohn=(n,first)=>{const m=(first?2:1)*(n%10?1:3);return{gold:Math.round(stageGold(n)*m),essenz:Math.round(stageEss(n)*m)};},TEIL_ERST=.4,TEIL_WDH=.11;
 function winStage(s,n){const first=n===s.stage,boss=n%10===0,r={...stufenLohn(n,first),items:[]};
   if(first){r.brolle=boss?5:1;r.kristall=boss?200:25;s.stage++;if(boss)r.rolle=2;}
-  if(boss&&first){r.schluessel=1;r.items.push(makeItem(s,n,{min:2,luck:1,set:pick(REGION[weltNr(n)].set)}));}
-  else if(Math.random()<(first?TEIL_ERST:TEIL_WDH)||n===2)r.items.push(makeItem(s,n,{set:weltSet(n)}));
+  if(boss&&first){r.schluessel=1;r.items.push(makeItem(s,{min:2,luck:1,set:pick(REGION[weltNr(n)].set)}));}
+  else if(Math.random()<(first?TEIL_ERST:TEIL_WDH)||n===2)r.items.push(makeItem(s,{set:weltSet(n)}));
   s.n.win++;give(s,r);r.items.forEach(i=>addItem(s,i));return r;}
 // Boss-Teile sind mindestens episch, landen immer im Beutel und sind geschützt
-function bossTeil(s,set,ilv,chance){if(Math.random()>=chance)return null;const x=Math.random(),i=makeItem(s,ilv,{set,r:x<.04?4:x<.26?3:2});i.lock=true;s.items.push(i);return i;}
-function jagdLohn(s,k,l){const n=dunLevel(l),r={gold:Math.round(stageGold(n)*(k==='mine'?1.2:.6)),items:[]};if(k==='gruft')r.essenz=Math.round(stageEss(n)*.8);const i=bossTeil(s,DUNGEON[k].set,n,BEUTE.jagd);if(i)r.items.push(i);give(s,r);return r;}
+function bossTeil(s,set,chance){if(Math.random()>=chance)return null;const x=Math.random(),i=makeItem(s,{set,r:x<.04?4:x<.26?3:2});i.lock=true;s.items.push(i);fund(s,i);return i;}
+function jagdLohn(s,k,l){const n=dunLevel(l),r={gold:Math.round(stageGold(n)*(k==='mine'?1.2:.6)),items:[]};if(k==='gruft')r.essenz=Math.round(stageEss(n)*.8);const i=bossTeil(s,DUNGEON[k].set,BEUTE.jagd);if(i)r.items.push(i);give(s,r);return r;}
 function dungeonReward(s,k,l,first){const n=dunLevel(l),r={items:[]};
-  if(k==='schmiede'){r.items.push(makeItem(s,n,{min:l>=10?2:1,luck:.6}));if(Math.random()<.5)r.items.push(makeItem(s,n,{min:1,luck:.6}));r.gold=stageGold(n)*3;}
+  if(k==='schmiede'){r.items.push(makeItem(s,{min:l>=10?2:1,luck:.6}));if(Math.random()<.5)r.items.push(makeItem(s,{min:1,luck:.6}));r.gold=stageGold(n)*3;}
   if(k==='gruft')r.essenz=stageEss(n)*26;
   if(k==='mine'){r.gold=stageGold(n)*24;r.kristall=first?150:15;}
   if(first&&k!=='mine')r.kristall=60;
-  give(s,r);r.items.forEach(i=>addItem(s,i));const b=bossTeil(s,DUNGEON[k].set,n,BEUTE.key);if(b){r.items.unshift(b);r.boss=b;}return r;}
+  give(s,r);r.items.forEach(i=>addItem(s,i));const b=bossTeil(s,DUNGEON[k].set,BEUTE.key);if(b){r.items.unshift(b);r.boss=b;}return r;}
 const titanStep=t=>9000*Math.pow(1.6,t);
 function titanReward(s,dmg){let t=0;while(dmg>=titanStep(t))t++;const neu=Math.max(0,t-s.titanTier);const r={gold:Math.round(stageGold(s.stage)*(8+t)),essenz:Math.round(stageEss(s.stage)*(6+t)),kristall:neu*80,items:[]};
-  s.titanTier=Math.max(t,s.titanTier);s.titanBest=Math.max(s.titanBest,Math.round(dmg));s.n.titan++;give(s,r);const b=bossTeil(s,'titan',Math.max(5,s.stage),BEUTE.titan);if(b){r.items.push(b);r.boss=b;}return{...r,neu,tier:t};}
+  s.titanTier=Math.max(t,s.titanTier);s.titanBest=Math.max(s.titanBest,Math.round(dmg));s.n.titan++;give(s,r);const b=bossTeil(s,'titan',BEUTE.titan);if(b){r.items.push(b);r.boss=b;}if(s.stage>100&&Math.random()<BEUTE.secret)r.secret=secTeil(s,pick(Object.keys(SECTEIL)));return{...r,neu,tier:t};}
 
 /* ---------- Beschwören ---------- */
 const SECRET=.0002; // Chance je Secret und Beschwörung, ohne Garantie. Steht im Portal und im Index.
@@ -215,7 +232,7 @@ const ULTT=.45,rate=(B,u)=>(u.spd/100)*(1+B.has(u,'haste'))*(1-(B.has(u,'slow')|
 class Battle{
   constructor(heroes,foes,o={}){this.u=[];this.t=0;this.over=null;this.ev=[];this.limit=o.limit||90;this.dealt=0;this.auto=true;this.wait=o.wait??.9;
     heroes.forEach(h=>this.u.push(this.unit(h,0)));foes.forEach(f=>this.u.push(this.unit(f,1)));
-    for(const u of this.u){if(u.f==='flut'&&!u.boss)u.sh+=u.max*GABE.flut[u.gab||0];if(u.s0)u.sh+=u.max*u.s0;if(u.keys.opener){u.sh+=u.max*.25;this.st(u,{k:'taunt',t:4});}}}
+    for(const u of this.u){if(u.keys.i_orakel){u.en=100;this.ev.push({e:'sec',u,k:'orakel'});}if(u.f==='flut'&&!u.boss)u.sh+=u.max*GABE.flut[u.gab||0];if(u.s0)u.sh+=u.max*u.s0;if(u.keys.opener){u.sh+=u.max*.25;this.st(u,{k:'taunt',t:4});}}}
   unit(d,side){return{...d,side,max:d.hp,cur:d.hp,en:Math.min(90,d.en0||0),cdw:Math.random()*.5+.35,sh:0,st:[],dead:false,hits:0,out:0,healed:0,tick:1};}
   has(u,k){let v=0;for(const s of u.st)if(s.k===k)v=Math.max(v,s.v||1);return v;}
   st(u,e,src){if(u.dead)return;if(e.k==='stun'&&(u.boss)){e={...e,t:e.t*.4};}const o=u.st.find(s=>s.k===e.k&&(e.k!=='poison'||s.n>=5));const x={...e,dps:e.m&&src?src.atk*e.m*(1+(src.dot||0)):0,src};
@@ -238,16 +255,16 @@ class Battle{
     if(o.add)this.st(b,o.add,a);
     if(b.keys.retaliate&&++b.hits%5===0)this.st(a,{k:'stun',t:1},b);
     return d;}
-  hurt(b,d,a,o={}){if(b.dead)return;d=b.gott?1:Math.max(1,d);const raw=d;if(b.sh>0){const q=Math.min(b.sh,d);b.sh-=q;d-=q;}b.cur-=d;if(a){a.out+=raw;if(a.side===0)this.dealt+=raw;}
+  hurt(b,d,a,o={}){if(b.dead||b.unv>0)return;d=b.gott?1:Math.max(1,d);const raw=d;if(b.sh>0){const q=Math.min(b.sh,d);b.sh-=q;d-=q;}b.cur-=d;if(a){a.out+=raw;if(a.side===0)this.dealt+=raw;}
     this.energy(b,Math.min(12,raw/b.max*45));this.ev.push({e:'dmg',u:b,a,v:raw,crit:o.crit,adv:o.adv,dot:o.dot,quiet:o.quiet});
-    if(b.cur<=0){if(b.keys.undying&&!b.used){b.used=1;b.cur=b.max*.3;this.ev.push({e:'text',u:b,s:'Unsterblich!'});return;}
+    if(b.cur<=0){if(b.keys.i_mantel&&!b.mantel){b.mantel=1;b.cur=1;b.unv=3;this.ev.push({e:'sec',u:b,k:'mantel'});return;}if(b.keys.undying&&!b.used){b.used=1;b.cur=b.max*.3;this.ev.push({e:'text',u:b,s:'Unsterblich!'});return;}
       b.cur=0;b.dead=true;b.st=[];b.sh=0;this.ev.push({e:'die',u:b});if(b.keys.lastlight)this.al(b.side).forEach(x=>this.heal(b,x,x.max*.4));}}
   heal(a,b,v,quiet){if(b.dead)return;v*=1+(a.healp||0);const n=Math.min(v,b.max-b.cur);b.cur+=n;a.healed+=n;if(a.keys.overheal&&v>n)b.sh=Math.min(b.max*.3,b.sh+(v-n));if(!quiet||n>b.max*.04)this.ev.push({e:'heal',u:b,v});}
   energy(u,v){if(!u.dead&&u.en<100)u.en=Math.min(100,u.en+v*(1+u.enp));}
   who(u,o){const E=this.al(1-u.side),A=this.al(u.side);switch(o.to){case'all':return E;case'front':{const f=E.filter(x=>x.slot<2);return f.length?f:E;}case'back':{const f=E.filter(x=>x.slot>1);return f.length?f:E;}
     case'rand':return Array.from({length:o.n||1},()=>pick(E));case'weak':return[E.reduce((m,x)=>x.cur<m.cur?x:m,E[0])];case'first':return Array(o.n||1).fill(this.target(u));
     case'self':return[u];case'team':return A;case'low':return A.slice().sort((a,b)=>a.cur/a.max-b.cur/b.max).slice(0,o.n||1);}return[];}
-  cast(u){if(u.dead||u.en<100||this.over)return;u.en=0;this.ev.push({e:'cast',u,s:u.skill});const k=u.pow||1,lang=1+(k-1)*.5;
+  cast(u){if(u.dead||u.en<100||this.over)return;u.en=0;const erst=u.keys.i_spiegel&&!u.spiegel;if(erst)u.spiegel=1;this.ev.push({e:'cast',u,s:u.skill});const k=u.pow||1,lang=1+(k-1)*.5;
     for(const o of u.ops){if(!this.al(1-u.side).length)break;
       if(o.op==='dmg')this.who(u,o).forEach(b=>this.hit(u,b,o.m*k,o));
       if(o.op==='heal')this.who(u,o).forEach(b=>this.heal(u,b,u.atk*o.m*k));
@@ -259,9 +276,11 @@ class Battle{
       if(o.op==='revive'){const d=this.u.find(x=>x.side===u.side&&x.dead);if(d){d.dead=false;d.cur=d.max*o.hp;d.en=0;d.cdw=1;this.ev.push({e:'revive',u:d});}else this.al(1-u.side).forEach(b=>this.hit(u,b,o.m*k));}}
     if(u.aw>=5)this.energy(u,30);
     if(u.keys.haste)this.al(u.side).forEach(b=>this.st(b,{k:'haste',t:5,v:.2}));
-    if(u.keys.echo&&!u.echoing&&Math.random()<.3){u.echoing=1;u.en=100;this.ev.push({e:'text',u,s:'Echo!'});this.cast(u);u.echoing=0;}}
+    // Der Spiegelsplitter wiederholt die erste Ulti sicher. Das Echo des Zeitwebers kommt dann nicht noch dazu
+    if(erst){if(this.al(1-u.side).length){u.echoing=1;u.en=100;this.ev.push({e:'sec',u,k:'spiegel'});this.cast(u);u.echoing=0;}}
+    else if(u.keys.echo&&!u.echoing&&Math.random()<.3){u.echoing=1;u.en=100;this.ev.push({e:'text',u,s:'Echo!'});this.cast(u);u.echoing=0;}}
   step(dt){if(this.over)return;if(this.wait>0){this.wait-=dt;return;}this.t+=dt;const rage=this.t>45?1+(this.t-45)*.05:1;
-    for(const u of this.u){if(u.dead)continue;
+    for(const u of this.u){if(u.dead)continue;if(u.unv>0)u.unv-=dt;
       u.tick-=dt;if(u.tick<=0){u.tick+=1;let dot=0,src=null,hot=0;for(const s of u.st){if(s.k==='burn'||s.k==='poison'){dot+=s.dps;src=s.src;}if(s.k==='hot')hot+=s.dps;}
         if(u.f==='wurzel'&&!u.boss)hot+=u.max*GABE.wurzel[u.gab||0];if(hot)this.heal(u,u,hot,hot<u.max*.02);if(dot){this.hurt(u,dot,src,{dot:1});if(u.dead)continue;}}
       for(const s of u.st)s.t-=dt;if(u.st.some(s=>s.t<=0))u.st=u.st.filter(s=>s.t>0);
@@ -270,7 +289,7 @@ class Battle{
       u.cdw-=dt*(u.spd/100)*(1+this.has(u,'haste'))*(1-(this.has(u,'slow')||0));
       if(u.cdw<=0){u.cdw+=1.55;const b=u.role==='heiler'&&u.side===0&&this.al(0).some(x=>x.cur<x.max*.85)?null:this.target(u);
         if(!b&&u.role==='heiler'){const w=this.who(u,{to:'low'})[0];this.ev.push({e:'atk',u,b:w,heal:1});this.heal(u,w,u.atk*.7);this.energy(u,20);continue;}
-        if(!b)continue;this.ev.push({e:'atk',u,b});this.hit(u,b,(u.side?rage:1));this.energy(u,20);
+        if(!b)continue;this.ev.push({e:'atk',u,b});if(u.keys.i_mond&&(u.na=(u.na||0)+1)%10===0){this.ev.push({e:'sec',u,k:'mond'});this.al(1-u.side).forEach(x=>this.hit(u,x,1));}else this.hit(u,b,(u.side?rage:1));this.energy(u,20);
         if(u.keys.chain){const e=this.al(1-u.side).filter(x=>x!==b);if(e.length)this.hit(u,pick(e),.5);}}
       if(!this.al(1).length){this.over='win';break;}if(!this.al(0).length){this.over='lose';break;}}
     if(!this.over&&!this.al(1).length)this.over='win';if(!this.over&&!this.al(0).length)this.over='lose';if(!this.over&&this.t>=this.limit)this.over='time';}
@@ -278,8 +297,11 @@ class Battle{
 function teamUnits(s){const b=teamBonus(s).s;return s.team.map((uid,slot)=>{if(!uid)return null;const id=hid(uid),d=HERO[id],h=s.heroes[uid];return{id,uid,slot,name:d.name,f:d.f,role:d.role,skill:d.skill,ops:d.ops,aw:h.aw,gab:h.aw>=2?1:0,pow:h.aw>=5?1.6:h.aw>=3?1.25:1,...heroStats(s,uid,{bonus:b})};}).filter(Boolean);}
 
 /* ---------- Automatik-Helfer ---------- */
-function autoEquip(s,id){let c=0;for(const slot of[...Object.keys(SLOT),...Object.keys(SLOT)]){const cur=s.items.find(i=>i.on===id&&i.slot===slot);const f=s.items.filter(i=>!i.on&&i.slot===slot);if(!f.length)continue;
-    const val=i=>{const g=gearOf(s,id).filter(x=>x.slot!==slot);return heroStats(s,id,{gear:[...g,i]}).power;};let best=cur,bv=cur?val(cur):0;for(const i of f){const v=val(i);if(v>bv){bv=v;best=i;}}
-    if(best!==cur){if(cur)cur.on=null;best.on=id;c++;s.n.equip++;}}return c;}
+// Höchstens ein Secret-Teil je Held: Es wird mit jedem Secret-Teil und ohne eins durchgerechnet, das Stärkste gewinnt
+function besteTeile(s,id){const frei=s.items.filter(i=>!i.on||i.on===id),alt=gearOf(s,id),kraft=G=>heroStats(s,id,{gear:G}).power;let best=alt,bv=kraft(alt)+1e-6;
+  const S0=[null];for(const i of frei)if(i.sec&&!S0.some(x=>x&&x.sec===i.sec))S0.push(i);
+  for(const x of S0){let G=alt.filter(i=>!i.sec&&(!x||i.slot!==x.slot));if(x)G.push(x);for(let z=0;z<2;z++)for(const slot in SLOT){if(x&&x.slot===slot)continue;const R=G.filter(i=>i.slot!==slot);let b=G.find(i=>i.slot===slot)||null,v=b?kraft(G):-1;for(const i of frei)if(i.slot===slot&&!i.sec&&i!==b){const w=kraft([...R,i]);if(w>v){v=w;b=i;}}G=b?[...R,b]:R;}
+    const v=kraft(G);if(v>bv){bv=v;best=G;}}return best;}
+function autoEquip(s,id){const alt=gearOf(s,id),neu=besteTeile(s,id);let c=0;for(const i of alt)if(!neu.includes(i))i.on=null;for(const i of neu)if(i.on!==id){i.on=id;c++;s.n.equip++;}return c;}
 function levelUp(s,id){const h=s.heroes[id],g=costGold(h.lv),e=costEss(h.lv);if(h.lv>=lvCap(h)||s.gold<g||s.essenz<e)return false;s.gold-=g;s.essenz-=e;h.lv++;s.n.lvl++;return true;}
 if(typeof module!=='undefined')module.exports={};

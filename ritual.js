@@ -5,7 +5,6 @@ const hexzahl=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 const ORTE={glut:{fuss:250},flut:{fuss:255},wurzel:{fuss:303},grab:{fuss:247},licht:{fuss:255},alle:{fuss:300},basis:{fuss:305}},TON={};
 
 const alsToene=im=>{const c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,w,h).data,a=new Uint8Array(w*h);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]<128?255:Math.round(d[i*4]/51);return{a,w,h};};
-window.bild('fx/w_kristall.png').then(im=>TON.kristall=alsToene(im)).catch(()=>{});
 window.bild('fx/blitz.png').then(im=>TON.blitz_im=im).catch(()=>{});
 for(const f in ORTE)window.bild('welt/o_'+f+'.webp').then(im=>ORTE[f].im=im).catch(()=>{});
 // Gemalte Plattformen (bild/podeste.png): je Fraktion eine Zeile zu 64, links 88 breit, rechts 72 breit für viele Helden. Zahl = Zeile, in der die Füße stehen.
@@ -51,23 +50,6 @@ function bodenFx(q,f,X,B,u,vorn,z=2){const r=BOD.z.indexOf(f),D=BOD.dauer;if(!BO
   q.save();q.imageSmoothingEnabled=false;q.globalAlpha=a;mal();if(s===2&&!OPT.wenig){q.globalCompositeOperation='lighter';q.globalAlpha=u<.34?.55:[.05,.16,.26,.16][Math.floor(u*9)%4];mal();}q.restore();}
 // Weiches Leuchten in flachen Stufen, das sich über das Bild legt statt es zu verdecken
 function schein(q,x,y,R,c,a=1){const alt=q.globalCompositeOperation;q.globalCompositeOperation='lighter';q.fillStyle=c;for(let i=0;i<6;i++){const r=R*(1-i*.15);q.globalAlpha=.055*a;for(let j=-Math.floor(r);j<=r;j++){const w=Math.round(Math.sqrt(r*r-j*j)*.86);q.fillRect(Math.round(x)-w,Math.round(y)+j,w*2,1);}}q.globalAlpha=1;q.globalCompositeOperation=alt;}
-// Beschwörungskristall (fx/w_kristall.png): 0 ganz, 1 mit Rissen, 2 zerspringt. Graustufen, eingefärbt in der Farbe der Seltenheit. auf = wie weit er aus dem Boden gewachsen ist
-const DR={};
-function tonBild(name,cA,cB){const D=TON[name];if(!D)return null;const k=name+cA+cB;if(DR[k])return DR[k];const e=document.createElement('canvas');e.width=D.w;e.height=D.h;const x=e.getContext('2d'),im=x.createImageData(D.w,D.h),p=new Uint32Array(im.data.buffer),T=ftoene(cA,cB);for(let i=0;i<p.length;i++)if(D.a[i]<9)p[i]=T[Math.min(5,D.a[i]+(D.a[i]>2?1:0))];x.putImageData(im,0,0);return DR[k]=e;}
-/* Der Kristall steht immer in voller Größe und steckt im Boden: Der Fuß ist rund abgeschnitten, davor liegen Splitter, darunter ein dunkler Rand.
-   Statt zu wachsen, füllt er sich von unten nach oben mit Licht (licht 0 bis 1). hoch = Größe der kleinen Nebenkristalle, nr 2 = zerspringt */
-const KBILD=new Map();
-function kristallBild(im,C,nr,hoch){const k=C[0]+C[1]+nr+'_'+hoch;let o=KBILD.get(k);if(o)return o;const w=im.width/3,n=Math.round(70*hoch),B=w+16,H=n+8,neu=()=>{const e=document.createElement('canvas');e.width=B;e.height=H;return e;},voll=neu(),g=voll.getContext('2d');g.imageSmoothingEnabled=false;
-  g.drawImage(im,nr*w,0,w,n,8,0,w,n);const d=g.getImageData(0,0,B,n),p=d.data;let l=B,r=0;for(let y=n-4;y<n;y++)for(let x=0;x<B;x++)if(p[(y*B+x)*4+3]){l=Math.min(l,x);r=Math.max(r,x);}const m=(l+r)/2,h=Math.max(4,(r-l)/2+1);
-  for(let x=l;x<=r;x++){const t=n-5+Math.round(4*Math.sqrt(Math.max(0,1-((x-m)/h)**2)));for(let y=t;y<n;y++)p[(y*B+x)*4+3]=0;const q=((t-1)*B+x)*4;if(p[q+3]){p[q]=8;p[q+1]=6;p[q+2]=16;}}
-  g.putImageData(d,0,0);const dunkel=neu(),e=dunkel.getContext('2d');e.drawImage(voll,0,0);e.globalCompositeOperation='source-atop';e.fillStyle='rgba(10,6,26,.74)';e.fillRect(0,0,B,H);
-  const weiss=neu(),f=weiss.getContext('2d');f.drawImage(voll,0,0);f.globalCompositeOperation='source-atop';f.fillStyle='#fff';f.fillRect(0,0,B,H);
-  const fuss=neu(),u=fuss.getContext('2d');u.fillStyle='rgba(6,4,14,.8)';for(let y=-4;y<=4;y++){const b=Math.round((h+4)*Math.sqrt(1-(y/4.5)**2));u.fillRect(Math.round(m-b),n-4+y,b*2,1);}
-  const split=neu(),v=split.getContext('2d');for(let i=0;i<7;i++){const a=.35+i*.41,x=Math.round(m+Math.cos(a)*(h+2)),y=n-4+Math.round(Math.sin(a)*4),s=2+i%2;v.fillStyle='#080610';v.fillRect(x-1,y-s,s+2,s+1);v.fillStyle=C[i%3?0:1];v.fillRect(x,y-s+1,s,s-1);}
-  KBILD.set(k,o={voll,dunkel,weiss,fuss,split,n,m:Math.round(m),B,H});return o;}
-function kristall(q,x,y,z,nr,C,licht=1,hoch=1){const im=tonBild('kristall',C[0],C[1]);if(!im)return;q.imageSmoothingEnabled=false;if(nr>1){const w=im.width/3,h=im.height;q.drawImage(im,nr*w,0,w,h,Math.round(x)-w/2*z,Math.round(y)+(4-h)*z,w*z,h*z);return;}
-  const o=kristallBild(im,C,nr,hoch),X=Math.round(x)-o.m*z,Y=Math.round(y)+(4-o.n)*z,mal=(b,a,h)=>{if(h>0)q.drawImage(b,0,a,o.B,h,X,Y+a*z,o.B*z,h*z);},a=Math.round(o.n*(1-Math.max(0,Math.min(1,licht))));
-  mal(o.fuss,0,o.H);mal(o.dunkel,0,a);mal(o.voll,a,o.H-a);if(a>0&&a<o.n)mal(o.weiss,a,2);mal(o.split,0,o.H);}
 // Wesen der Fraktionen und der Secrets (fx/w_*.png, gemalt): Sie erscheinen ab 5 Sternen hinter dem Helden. Nie gedreht oder verzerrt, alle im Raster der Figuren
 const WB={},WN={fleder:3,schwert:7};
 for(const n of['phoenix','phoenix2','fleder','wal','ranke','schwert','maul','mond','schwinge'])window.bild('fx/w_'+n+'.png').then(im=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.scale(-1,1);x.drawImage(im,-im.width,0);WB[n]={im,sp:c};}).catch(()=>{});
@@ -306,7 +288,7 @@ const Ritual=(()=>{
     if(t>Z.ende)start('auftritt');}
 
   /* Der Auftritt: Der Kristall zerspringt, der Held steht da, sein Wesen erscheint, er zeigt seine Ulti */
-  function auftritt(dt){const x=solo[si],d=HERO[x.id],C=x.r>3?GF[x.id]||GF.nyxaria:FARBE[d.f],leg=x.r>=3,sec=x.r>3&&GF[x.id]&&kulisse(x.id),X=W/2,B=H*.62,z=2/U;
+  function auftritt(dt){if(!SHEET[bildId(solo[si].id)]?.im&&(geladen+=dt)<4)t=-.9;else if(!hall.h_st){hall.h_st=1;steinBauen(solo[si].id);}const x=solo[si],d=HERO[x.id],C=x.r>3?GF[x.id]||GF.nyxaria:FARBE[d.f],leg=x.r>=3,sec=x.r>3&&GF[x.id]&&kulisse(x.id),X=W/2,B=H*.62,z=2/U;
     const cy=B-54,f0=x.r>3?tor:d.f;if(sec)kulisseMalen(x.id,1);else{const o=ORTE[f0],im=o.im;b.imageSmoothingEnabled=false;b.fillStyle='#07070f';b.fillRect(0,0,W,H);
       // Der Schrein der Fraktion im selben Raster wie die große Figur, davor ein ruhiger Schein
       if(im)b.drawImage(im,Math.round(X-im.width),Math.round(B-o.fuss*2),im.width*2,im.height*2);b.fillStyle='rgba(6,4,18,.42)';b.fillRect(0,0,W,H);
@@ -316,19 +298,19 @@ const Ritual=(()=>{
     if(leg&&Math.random()<dt*50)P.push({x:zu(0,W),y:-3,vx:zu(-6,6),vy:zu(40,80),g:20,l:3.5,t:0,c:Math.random()<.5?'#ffce4a':'#fff3b0',s:Math.random()<.5?2:1});
     ziehen();
     // Figur
-    const land=.62,KC=STUFE[x.r],wer=x.r>3?x.id:d.f,uw=t-land-.2;need([x.id]);
+    const land=.62,VOR2=.9,KC=STUFE[x.r],wer=x.r>3?x.id:d.f,uw=t-land-.2;need([x.id]);
     if(t>=land&&!hall['land'+si]){klang('land'+si,'wucht',{v:.9});ruck=leg?9:6;ring(X,B,W*.7,C[3],{f:.26,l:.5,w:4});ring(X,B,W*.5,C[2],{f:.26,l:.75,w:3});ring(X,cy,W*.8,C[2],{l:.6,w:2});funke(X,B,46,[C[2],C[3],'#fff'],150,{auf:50,g:170});funke(X,B,leg?34:14,['#6a6478','#48424f','#8c8698'],leg?190:120,{auf:90,g:330,l:1.4});}
     const uu=(t-1.2)/.95,ult=uu>0&&uu<1;if(uu>.4&&!hall['ult'+si]){klang('ult'+si,'ulti_'+d.f,{v:.35});ruck=Math.max(ruck,3);funke(X,cy,34,[C[2],C[3]],130,{g:20});ring(X,cy,W*.6,C[3],{l:.5,w:3});}
     g.setTransform(K,0,0,K,0,0);if(leg){wesen(g,wer,X,B-6,uw,false,2,W/2);if(uw>0&&!hall['we'+si]){hall['we'+si]=1;Klang.play('ulti_'+d.f,{v:.5});}}
     g.setTransform(K,0,0,K,0,0);if(x.r>1)bodenFx(g,d.f,X,B,t-1.3,false);
     putSchatten(g,x.id,'idle',0,X,B,0,z);const an2=ult?'ult':'idle',fr=ult?uu:(uhr*.5)%1,weiss=t<land?0:1-weich((t-land-.1)/.35);if(t>=land)putFig(g,x.id,an2,fr,X,B,0,0,z);
-    // Der Kristall auf der Plattform bekommt Risse, zerspringt und gibt den Helden frei
+    // Auch Secrets stehen erst als Statue da: Risse wachsen, der Stein platzt ab
     if(weiss>0){g.globalAlpha=weiss;putFig(g,x.id,an2,fr,X,B,0,1,z);g.globalAlpha=1;}
-    g.setTransform(K,0,0,K,0,0);if(t<land){const n=t>land*.4?1:0;kristall(g,X+(n?(Math.floor(uhr*34)%2?1:-1)*(t>land*.75?2:1):0),B+4,2,n,KC,1);}else if(t<land+.26)kristall(g,X,B+4,2,2,KC);
+    g.setTransform(K,0,0,K,0,0);if(hall.h_st){if(t<land)statue(X,B,(t+VOR2)/(land+VOR2),KC);else truemmer(X,B,t-land);}
     if(x.r>1)bodenFx(g,d.f,X,B,t-1.3,true);if(leg)wesen(g,wer,X,B-6,uw,true,2,W/2);if(t>land)element(g,d.f,X,B,uhr,true,{n:30,r:R*1.05,h:190,tempo:1.1});
     // Einschlag wie im Manga: für einen Wimpernschlag kehren sich alle Farben um
     if(leg&&!OPT.wenig&&t>=land&&t<land+.07){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='difference';g.fillStyle='#fff';g.fillRect(0,0,W*K,H*K);g.globalCompositeOperation='source-over';g.setTransform(K,0,0,K,0,0);}
-    if(t<land&&t>land*.4)for(let i=0;i<2;i++)P.push({x:X+zu(-30,30),y:B-zu(10,170),vx:zu(-90,90),vy:zu(-60,30),g:160,l:.5,t:0,c:i%2?'#fff':KC[1],s:2});
+    if(t<land&&t>-.1&&Math.random()<dt*50)P.push({x:X+zu(-30,30),y:B-zu(20,130),vx:zu(-14,14),vy:0,g:240,l:.6,t:0,c:Math.random()<.3?KC[1]:Math.random()<.5?'#8c8a9e':'#5c5a70',s:2});
     // Namensband
     const q=weich((t-.85)/.28);if(q>0){const y=Math.round(Math.min(Math.max(H*.735,B+44),L.length>1?H-unten-70:H)),h=46,rx=(1-q)*W;g.fillStyle='#0a0814';g.fillRect(Math.round(rx),y-3,W,h+6);g.fillStyle=C[1];g.fillRect(Math.round(rx),y,W,h);g.fillStyle=C[0];g.fillRect(Math.round(rx),y+3,W,h-6);g.fillStyle=C[2];for(let i=0;i<5;i++)g.fillRect(Math.round(rx+(i*61+uhr*90)%(W+50)-50),y+(i*11)%h,34,1);
       const S=K,Xx=(X+rx)*S;schrift(d.name.toUpperCase(),Xx,(y+20)*S,'#fff',Math.min(24,W*.9/Math.max(6,d.name.length)*1.7)*S);schrift(d.title+' · '+FACTION[d.f].el,Xx,(y+36)*S,C[3],11*S);
@@ -363,7 +345,7 @@ const Ritual=(()=>{
     blitze=blitze.filter(q=>(q.t+=dt)<q.l);g.imageSmoothingEnabled=false;for(const q of blitze)blitzMalen(q);
     g.setTransform(K,0,0,K,0,0);if(blende>.02){g.globalAlpha=Math.min(1,blende)*(OPT.wenig?.3:1);g.fillStyle=blendeC;g.fillRect(0,0,W,H);g.globalAlpha=1;}blende=Math.max(0,blende-dt*(blende>.6?2.4:3));ruck=Math.max(0,ruck-dt*14);}
 
-  let start=p=>{ph=p;t=0;cam={z:1,x:W/2,y:H/2};if(p==='geheim'){for(const k of['hz0','hz1','hz2','hz3','rk0','rk1','rk2','rk3','rk4','zs','na','fa'])delete hall[k];P=[];ringe=[];blitze=[];scherben=[];blende=0;ruck=0;Klang.duck(3.4);}if(p==='auftritt'){P=[];ringe=[];blitze=[];blende=1.25;blendeC='#fff';const x=solo[si];Klang.play(x.r>=3?'legendaer':x.r===2?'episch':'enthuellt');}
+  let start=p=>{ph=p;t=0;cam={z:1,x:W/2,y:H/2};if(p==='geheim'){for(const k of['hz0','hz1','hz2','hz3','rk0','rk1','rk2','rk3','rk4','zs','na','fa'])delete hall[k];P=[];ringe=[];blitze=[];scherben=[];blende=0;ruck=0;Klang.duck(3.4);}if(p==='auftritt'){t=-.9;P=[];ringe=[];blitze=[];blende=1.25;blendeC='#fff';const x=solo[si];Klang.play(x.r>=3?'legendaer':x.r===2?'episch':'enthuellt');}
     if(p==='gruppe'){fokus=null;stapelL=null;reihe.forEach(q=>q.auf=q.auf||uhr);const s=box.querySelector('#rskip');s.hidden=false;s.textContent='Weiter';knopf();}};
   const knopf=()=>{unten=Math.ceil((cv.getBoundingClientRect().bottom-box.querySelector('#rskip').getBoundingClientRect().top)*DP/K)+1;};
   const weiter=()=>L.length>1?naechster():ende();
