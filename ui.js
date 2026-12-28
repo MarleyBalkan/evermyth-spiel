@@ -647,4 +647,15 @@ $('#title').addEventListener('pointerdown',e=>{if(!e.target.closest('#startbtn')
 let rz,rzB=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const breit=Math.abs(innerWidth-rzB)>1;rzB=innerWidth;if(!started)return titleArt();if(tab==='kampf')sizeArena();else if(breit||tab==='portal')render();},150);});
 window.__game={get S(){return S},set S(v){S=v},A,go,render,newFight,get B(){return B},loop};
 requestAnimationFrame(loop);
+/* Selbst-Aktualisierung: Die App auf dem Home-Bildschirm lädt beim Zurückkommen nicht neu, und das Handy hebt Dateien eine Weile auf.
+   Darum fragt das Spiel beim Öffnen und bei jedem Zurückkommen nach stand.json (Liste aller Dateien, schreibt spiel_hochladen.sh). Ist sie neu, holt es die geänderten Dateien frisch und startet einmal neu */
+let neuLauf=false;
+async function neuSchauen(){if(neuLauf||document.hidden||!/\.github\.io$|^localhost$/.test(location.hostname))return;neuLauf=true;
+  try{const a=await fetch('stand.json?'+Date.now(),{cache:'no-store'});if(!a.ok)return;const N=await a.json(),K='evermyth-stand',alt=JSON.parse(localStorage.getItem(K)||'null');if(!N.v||alt&&alt.v===N.v)return;
+    const L=Object.keys(N.f).filter(p=>alt?alt.f[p]!==N.f[p]:/\.(js|css|html)$|^(titel|fx)\//.test(p));if(L.includes('index.html'))L.push('./');
+    for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(async p=>{const r=await fetch(p,{cache:'reload'});if(!r.ok)throw 0;await r.arrayBuffer();}));
+    while(Ritual.an)await new Promise(r=>setTimeout(r,500));
+    localStorage.setItem(K,JSON.stringify(N));if(started)save();location.reload();
+  }catch(e){}finally{neuLauf=false;}}
+neuSchauen();document.addEventListener('visibilitychange',neuSchauen);addEventListener('pageshow',e=>{if(e.persisted)neuSchauen();});
 }
