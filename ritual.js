@@ -187,9 +187,9 @@ const Ritual=(()=>{
     g.imageSmoothingEnabled=false;g.globalAlpha=a;mal(kante);for(const[p,r]of[[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(silC,x-130+p,y-210+r);mal(c);g.drawImage(silC,x-130,y-210);g.globalAlpha=1;}
   const FEDER=['0011000','0111100','1111110','0111111','0001101'],BLATT=['01110','11111','01110'];
   const muster=(M,x,y,sp,c)=>{g.fillStyle=c;M.forEach((z,j)=>{for(let i=0;i<z.length;i++)if(z[i]==='1')g.fillRect(Math.round(x)+(sp?z.length-1-i:i),Math.round(y)+j,1,1);});};
-  // Kurzer Stoß des Elements: Glut, Welle, Blätter, Nebel oder Lichtfedern
+  // Kurzer Stoß des Elements: Glut, Wassertropfen, Blätter, Nebel oder Lichtfedern. Die Wesen (Welle, Phönix, Fledermäuse ...) kommen nur ab 5 Sternen
   function stoss(f,X,B,u,vorn){if(u<0||u>.75)return;const C=FARBE[f],e=u/.75,auf2=Math.sin(Math.PI*Math.min(1,e)),n=OPT.wenig?7:16;
-    if(f==='flut'){if(vorn){g.save();g.beginPath();g.rect(-20,B-200,W+40,216);g.clip();for(const m of[0,1])wbild(g,'welle',0,X+(m?1:-1)*(W/2+6),B+18+(1-auf2)*70,1,m,0,1);g.restore();}}
+    if(f==='flut'){for(let i=0;i<n*2;i++){if((i%2>0)!==vorn)continue;const v=(zf(i,55)*2-1)*(50+zf(i,56)*70),x=X+v*e*1.3,y=B-Math.sin(Math.PI*Math.min(1,e*1.05))*(40+zf(i,57)*110)+(vorn?6:-4),s=e<.7?i%3?2:3:1;px(g,x,y,s,i%3?C[2]:C[3]);if(s>1)px(g,x,y-s,1,'#ffffff');}}
     else if(f==='grab'){if(SPG.wolken){const im=gefaerbt(SPG.wolken,vorn?C[2]:C[1]);g.globalAlpha=(vorn?.4:.6)*(1-e);for(let i=0;i<4;i++)if((i%2>0)===vorn)g.drawImage(im,0,i%3*40,170,40,Math.round(X-85+(i%2?1:-1)*(10+e*80)),Math.round(B-24+i*7-e*16),170,40);g.globalAlpha=1;}}
     else if(f==='glut'){for(let i=0;i<n*2;i++){if((i%2>0)!==vorn)continue;const h=zf(i,51)*150*hoch(e),x=X+(zf(i,52)*2-1)*(40+e*50)+Math.sin(u*14+i)*3,s=e<.4?3:e<.7?2:1;px(g,x,B-h,s,i%3?C[2]:C[3]);px(g,x,B-h+s+1,1,C[1]);}}
     else for(let i=0;i<n;i++){if((i%2>0)!==vorn)continue;const a=i*2.4+u*5,r=24+hoch(e)*78,x=X+Math.cos(a)*r;g.globalAlpha=e>.7?(1-e)/.3:1;if(f==='wurzel')muster(BLATT,x,B-20-zf(i,53)*130+Math.sin(a)*14,i%2,i%3?C[2]:C[3]);else muster(FEDER,x,B-170+zf(i,54)*70+e*90,i%2,i%3?'#ffffff':C[3]);}g.globalAlpha=1;}
