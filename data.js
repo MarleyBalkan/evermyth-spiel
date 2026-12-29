@@ -100,7 +100,7 @@ const WUNSCH_MAX=3;
 const TURM={alle:{name:'Turm der Ewigkeit',scene:10},glut:{name:'Turm der Flammen',scene:4},flut:{name:'Turm der Tiefe',scene:1},wurzel:{name:'Turm der Wurzeln',scene:2},grab:{name:'Turm der Toten',scene:6},licht:{name:'Turm der Sterne',scene:8}};
 const TURMVOLK={glut:[['schleim','glutmaus','fuchs','laterne'],['magmakoloss','onifuerst']],flut:[['hauer','qualle','yeti','eiswolf'],['leviathan','frostkoloss']],wurzel:[['eber','goblin','kaefer','schnapper'],['orkherr','faulmutter']],grab:[['mumie','schaedel','spinne','kgolem'],['totenrichter','kristalldrache']],licht:[['skorpi','lichtauge','rahmen','kfalter'],['skorpionkoenig','sternfall']]};
 /* Freischaltungen (29.12.2026): st = Stufe, die geschafft sein muss, n = Name, d = ein Satz, was es ist, bild = eigenes Zeichen, r = kleines Geschenk zum Ausprobieren. Wohin „Ansehen“ führt, steht in A.zeig (ui.js).
-   Hier steht nur, was es im Spiel schon gibt. Später: 60 Wochen-Event, 70 Labyrinth, 80 Turm der Prüfung, 100 Endboss */
+   Hier steht nur, was es im Spiel schon gibt */
 const FREIAB={
   kalender:{st:3,n:'Login-Kalender',d:'Jeden Tag liegt ein Geschenk für dich bereit. Verpasste Tage verfallen nicht.',bild:'kalender',r:{brolle:1}},
   schmiede:{st:5,n:'Schmiede',d:'Gegner lassen jetzt Ausrüstung fallen. In der Schmiede machst du sie stärker.',bild:'amboss',r:{teil:1}},
@@ -119,7 +119,30 @@ const FREIAB={
   titan:{st:40,n:'Splittertitan',d:'Er fällt nie. Mach so viel Schaden wie möglich, jeder neue Rang gibt Kristalle.',bild:'titan',r:{schluessel:1}},
   tore:{st:45,n:'Fraktionstore',d:'Fünf Tore im Portal. Aus jedem kommen nur Helden einer Fraktion.',bild:'tore',r:{fraktion:1}},
   ftuerme:{st:50,n:'Fraktionstürme',d:'Fünf Türme, in jeden darf nur eine Fraktion. Dort gibt es Splitter für 5-Sterne-Helden.',bild:'ftuerme',r:{fraktion:1}},
+  herz:{st:100,n:'Herz von Evermyth',d:'Deine zehn Siegel öffnen das Tor. Dahinter wartet der Endboss mit drei Phasen.',bild:'herz',r:{rolle:1}},
 };
+/* Zyklen: Ab Stufe 101 kommen die zehn Welten in dunklen Farben wieder. Name je Zyklus und Farbton: m = Farbe, die über die Welt gelegt wird, s = Licht in den Schatten */
+const ZYKLUS=['','Finsternis','Blutmond','Ewiger Winter','Asche','Leere'];
+const ZTON=[null,{m:'#6f63b4',s:'#120826'},{m:'#b04a50',s:'#1c0408'},{m:'#5a94c0',s:'#04101e'},{m:'#94785c',s:'#140c06'},{m:'#5c5c74',s:'#08080e'}];
+/* Fähigkeiten der Bosse ab Zyklus II, im Turm der Prüfung und beim Endboss. alle = Sekunden zwischen zwei Einsätzen, warn = Sekunden Vorwarnung. Was sie tun, steht in KRAFTF (engine.js) */
+const KRAFT={
+  wut:{n:'Kriegsrausch',d:'Unter der Hälfte seines Lebens greift er schneller an.',alle:6},
+  flut:{n:'Sturmflut',d:'Eine Welle trifft alle Helden und macht sie langsam.',alle:11,warn:1.2},
+  sporen:{n:'Giftsporen',d:'Vergiftet alle Helden.',alle:9},
+  stich:{n:'Lähmstich',d:'Betäubt den stärksten Angreifer kurz.',alle:10},
+  beben:{n:'Erdbeben',d:'Trifft alle Helden, kündigt sich aber an.',alle:10,warn:1.2},
+  panzer:{n:'Eispanzer',d:'Umgibt sich immer wieder mit einem Schild.',alle:9},
+  ruf:{n:'Totenruf',d:'Ruft Helfer in den Kampf.',alle:16},
+  fluch:{n:'Fluch',d:'Senkt den Angriff aller Helden.',alle:11},
+  raub:{n:'Sternenhunger',d:'Raubt allen Helden Energie.',alle:9},
+  dornen:{n:'Spiegelkristall',d:'Wirft einen Teil des Schadens zurück.'},
+  heil:{n:'Dunkle Heilung',d:'Heilt sich immer wieder stark.',alle:9},
+  schrei:{n:'Donnerschrei',d:'Betäubt immer wieder zwei Helden.',alle:7},
+  herzschlag:{n:'Herzschlag',d:'Ein gewaltiger Schlag auf alle Helden, kündigt sich an.',alle:5.5,warn:1.5},
+};
+const KBOSS=['wut','flut','sporen','stich','beben','panzer','ruf','fluch','raub','dornen']; // die neue Fähigkeit je Welt in Zyklus II
+/* Siegel der zehn Welt-Bosse, in der Reihenfolge der Welten */
+const SIEGEL=['Siegel der Hauer','Siegel der Flut','Siegel der Sporen','Siegel des Stachels','Siegel der Glut','Siegel des Frosts','Siegel des Gerichts','Siegel der Masken','Siegel des Falls','Siegel der Kristalle'];
 // k = Zähler in S.n, z = Ziel, ab = braucht diese Freischaltung, g und u = wohin der Knopf führt
 const TAGWERK=[{t:'Gewinne 10 Kämpfe',k:'win',z:10,g:'kampf'},{t:'Öffne die Idle-Truhe',k:'truhe',z:1,g:'kampf'},{t:'Beschwöre 1 Held',k:'pull',z:1,g:'portal'},{t:'Gewinne 2 Dungeons',k:'dungeon',z:2,g:'dungeon',ab:'mine'},{t:'Level 3-mal auf',k:'lvl',z:3,g:'helden'},{t:'Kämpfe 1-mal im Turm',k:'turmk',z:1,g:'dungeon',u:'turm',ab:'turm'},{t:'Greife den Splittertitan an',k:'titan',z:1,g:'dungeon',u:'titan',ab:'titan'}];
 const TAGLOHN={20:{goldH:1},40:{essH:1},60:{brolle:2},80:{schluessel:1},100:{kristall:100}};
@@ -186,6 +209,7 @@ const MOB={
   onifuerst:{name:'Oni-Fürst',boss:1,role:'kaempfer',f:'glut',skill:'Donnerkeule',ops:[{op:'dmg',to:'front',m:1.7,add:{k:'stun',t:1.2}},{op:'buff',to:'self',k:'atkup',v:.2,t:6}]},
   sternfall:{name:'Gefallener Stern',boss:1,role:'schuetze',f:'licht',skill:'Blendung',ops:[{op:'dmg',to:'rand',n:4,m:1.1,add:{k:'stun',t:1}}]},
   kristalldrache:{name:'Kristalldrache',boss:1,role:'schuetze',f:'grab',skill:'Prismenatem',ops:[{op:'dmg',to:'all',m:1.3,add:{k:'defdown',t:5,v:.3}}]},
+  herz:{name:'Herz von Evermyth',boss:1,role:'kaempfer',f:'grab',skill:'Weltenschlag',ops:[{op:'dmg',to:'all',m:1.1,add:{k:'defdown',t:4,v:.2}}]},herzling:{name:'Herzsplitter',role:'schuetze',f:'grab'},
   splittertitan:{name:'Splittertitan',boss:1,role:'tank',f:'grab',skill:'Weltenriss',ops:[{op:'dmg',to:'all',m:1.5}]},
 };
 // Helden mit 1 und 2 Sternen: gezähmte Kreaturen, Name, Rolle und Fraktion kommen aus MOB (r -1 = 1 Stern, 0 = 2 Sterne). Es gibt sie nur im Wandererruf.

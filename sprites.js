@@ -23,7 +23,7 @@ const nurId=id=>{const i=id.indexOf('@');return i<0?id:id.slice(0,i);},blick=id=
 const bildId=wer=>{const id=nurId(wer);return blick(wer)===5&&FIG[id+'_e']?id+'_e':id;};
 // Die Handy-Seite erlaubt höchstens 512 Dateien. Darum liegen Figur und Porträt der Helden vom 28.12.2026 in figuren.json (neu.f, neu.k) und ihre Posen zusammen in pose/neu.png (neu.p = Lage). Gebaut von werkzeuge/neupack.py
 const drin=(id,n)=>{const b=FIG[id]?.neu;if(b)return urls[n+'_'+id]||=URL.createObjectURL(new Blob([Uint8Array.from(atob(b[n]),c=>c.charCodeAt(0))],{type:'image/png'}));};
-let neuPosen=null;const poseBild=async id=>{const b=FIG[id].neu;if(!b)return bild('pose/'+id+'.png');const im=await(neuPosen||=bild('pose/neu.png')),[x,y,w,h]=b.p,c=document.createElement('canvas');c.width=w;c.height=h;if(im.width)c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);else c.width=0;return c;};
+const BLATT={};const poseBild=async id=>{const b=FIG[id].neu;if(!b)return bild('pose/'+id+'.png');const im=await(BLATT[b.b||'neu']||=bild('pose/'+(b.b||'neu')+'.png')),[x,y,w,h]=b.p,c=document.createElement('canvas');c.width=w;c.height=h;if(im.width)c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);else c.width=0;return c;};
 const need=ids=>Promise.all([...new Set(ids.map(bildId))].map(id=>{if(!FIG[id])return;const s=SHEET[id]||(SHEET[id]={});if(!s.p){s.p=bild(spriteURL(id)).then(im=>{s.im=im;});poseBild(id).then(im=>{if(im.height>200)s.st=im;if(FIG[id].p&&im.width)s.po=im;});}return s.p;}));
 const LICHT={glut:['#ffd24a','#ff5a2c'],flut:['#c8ffff','#2cc8ff'],wurzel:['#f0ff9a','#7cf03c'],grab:['#ffc8ff','#d850ff'],licht:['#ffffff','#ffd84a'],sec:['#ffffff','#b4b4c4']};
 const EWIG={glut:['#1c0414','#8a0c44','#ff4a5a','#ffe0b0'],flut:['#040c30','#0c4a9c','#30dcec','#f0ffff'],wurzel:['#04201c','#0c7c60','#58f0a4','#fcffd0'],grab:['#12041e','#5c10a4','#f054e4','#ffecff'],licht:['#2c1408','#c07818','#ffe070','#ffffff'],sec:['#050508','#4c4c58','#dcdce6','#ffffff']};
@@ -107,7 +107,7 @@ const spriteURL=id=>drin(id,'f')||'figur/'+id+'.png',TIERE=['schleim','glutmaus'
 TIERIMG.src='kopf/tiere.png'; // Porträts der Kreaturen (1 und 2 Sterne), 36 x 36 je Kopf
 const iconURL=n=>PLATZ[n]||urls['i'+n]||(urls['i'+n]=aus(SYMIMG,SYM.indexOf(n)*24,0,24,24));
 // Große Zeichen, 48 x 48, unter den kleinen in bild/symbole.png (werkzeuge/bau26.py): GSPALTE je Reihe
-const GSYM=["perle","s_glut","s_flut","s_wurzel","s_grab","s_licht","schloss0","schloss1","schloss2","tk0","tk1","tk2","tk3","tk4","to0","to1","to2","to3","to4","tempo","talent","riff","fusion","gruft","turm","koloss","jagd","wunsch","woche","titan","tore","ftuerme","kalender","aufgabe","amboss"],GSPALTE=20;
+const GSYM=["perle","s_glut","s_flut","s_wurzel","s_grab","s_licht","schloss0","schloss1","schloss2","tk0","tk1","tk2","tk3","tk4","to0","to1","to2","to3","to4","tempo","talent","riff","fusion","gruft","turm","koloss","jagd","wunsch","woche","titan","tore","ftuerme","kalender","aufgabe","amboss","sg0","sg1","sg2","sg3","sg4","sg5","sg6","sg7","sg8","sg9","sgleer","herz","herztor","event","labyrinth","pruefung"],GSPALTE=20;
 const grossURL=n=>{const i=GSYM.indexOf(n);return urls['G'+n]||(urls['G'+n]=aus(SYMIMG,i%GSPALTE*48,24+Math.floor(i/GSPALTE)*48,48,48));};
 const itemURL=i=>'gear/'+i.slot+'_'+i.set+'.png';
 const icon=n=>{if(cache[n])return cache[n];const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.drawImage(SYMIMG,SYM.indexOf(n)*24,0,24,24,0,0,24,24);return cache[n]=c;};

@@ -6,6 +6,12 @@ const maxLv=s=>Math.max(0,...Object.values(s.heroes).map(h=>h.lv));
 const offen=(s,k)=>!FREIAB[k]||!!s.offen[k]||s.stage>FREIAB[k].st;
 const freiNeu=s=>Object.keys(FREIAB).find(k=>!s.offen[k]&&s.stage>FREIAB[k].st),freiNaechst=s=>Object.keys(FREIAB).find(k=>!offen(s,k));
 function freiFeiern(s,k){if(s.offen[k]||!offen(s,k))return null;s.offen[k]=1;const r=konkret(s,{...FREIAB[k].r});give(s,r);if(r.teil){r.items=[makeItem(s,{slot:'waffe',r:1})];addItem(s,r.items[0]);}return r;}
+/* ---------- Siegel und Zyklen (Umbau Schritt 2) ----------
+   Jeder Welt-Boss gibt einmal ein Siegel: dauerhaft +1 % Leben, Angriff und Verteidigung fürs ganze Team. Das folgt direkt aus der höchsten Stufe, zählt also auch nachträglich */
+const SIEGEL_PLUS=.01,siegelZahl=s=>Math.max(0,Math.min(10,Math.floor((s.stage-1)/10)))||0;
+const dauerPlus=s=>{const w=siegelZahl(s)*SIEGEL_PLUS;return{hp:w,atk:w,def:w};};
+const zyklus=n=>Math.floor((n-1)/100); // 0 = die ersten zehn Welten, 1 = Zyklus II und so weiter
+const roem=n=>{let r='';for(const[v,z]of[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){r+=z;n-=v;}return r;},zykName=z=>`Zyklus ${roem(z+1)}${ZYKLUS[z]?' – '+ZYKLUS[z]:''}`;
 const RES=['gold','essenz','kristall','schluessel'];
 const KEY_MAX=6,KEY_MS=20*60e3,FREI={basis:8*3600e3,alle:48*3600e3},CHEST_CAP=12*3600,PITY=100;
 // Chancen je Ruf (28.12.2026, Vorgabe des Nutzers): Schlüssel = r, also Sterne minus 2. Fraktionstore haben die Chancen des Legendenrufs
@@ -15,7 +21,7 @@ function newState(){
   return{v:1,saved:now(),gold:300,essenz:40,kristall:600,schluessel:4,keyT:now(),stage:1,farm:0,auto:true,speed:2,ton:true,volM:.65,volS:.8,fps:60,wenig:false,
     heroes:{},team:[null,null,null,null,null],index:{},lohn:{},nextHero:1,jagd:null,platz:PLATZ0,tut:0,
     items:[],nextItem:1,iidx:{},beutel:BAG0,autoV:-1,pity:0,frei:{basis:0,alle:0},chestT:now(),chestI:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
-    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,offen:{},perlen:0,splitter:{glut:0,flut:0,wurzel:0,grab:0,licht:0},waehl:[],turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
+    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,offen:{},herz:0,sgl:0,rahmen:null,perlen:0,splitter:{glut:0,flut:0,wurzel:0,grab:0,licht:0},waehl:[],turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
     tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
     n:{truhe:0,lvl:0,auf:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
 }
@@ -33,7 +39,7 @@ function addHero(s,id){const uid=id+'~'+s.nextHero++,neu=!s.index[id];s.heroes[u
 // Vor dem Balance-Umbau (28.12.2026) war Essenz billiger: Helden aus alten Spielständen merken sich, was sie damals gekostet haben
 const essAlt=lv=>{let e=0;for(let l=1;l<lv;l++)e+=Math.round(5*Math.pow(1.082,l-1)*(1+l*.04));return e;};
 // Umbau vom 29.12.2026: Wer schon spielt, behält alles Freigeschaltete und bekommt Perlen und Splitter für geschaffte Turm-Etagen einmal nachgezahlt
-function schritt1Alt(s){for(const k in FREIAB)s.offen[k]=1;const r={perlen:0};for(const k in s.turm)for(let l=1;l<s.turm[k];l++){r.perlen+=turmPerlen(k,l);if(k!=='alle')r['s_'+k]=(r['s_'+k]||0)+turmSplitter(l);}give(s,r);s.nachlohn=r;s.quest=({10:9,11:10,12:11,13:12})[s.quest]??s.quest;if(s.tut<99)s.tut=[0,1,2,3,3,4,4,5,6][s.tut]??6;s.tag.ok=[];s.woche.ok=[];}
+function schritt1Alt(s){for(const k in FREIAB)if(FREIAB[k].st<=50)s.offen[k]=1;const r={perlen:0};for(const k in s.turm)for(let l=1;l<s.turm[k];l++){r.perlen+=turmPerlen(k,l);if(k!=='alle')r['s_'+k]=(r['s_'+k]||0)+turmSplitter(l);}give(s,r);s.nachlohn=r;s.quest=({10:9,11:10,12:11,13:12})[s.quest]??s.quest;if(s.tut<99)s.tut=[0,1,2,3,3,4,4,5,6][s.tut]??6;s.tag.ok=[];s.woche.ok=[];}
 function altStand(s,d){for(const u in s.heroes){const h=s.heroes[u];if(h.ess===undefined)h.ess=essAlt(h.lv);if(h.auf===undefined){h.auf=SPERRE.filter(g=>g<=h.lv).length;h.pe=0;}}if(d.offen===undefined&&(d.stage>1||d.n?.pull))schritt1Alt(s);itemStufe(s);teileUmbauen(s);if(d.chestI===undefined)s.chestI=s.chestT;const z=Object.values(s.pityB||{});if(z.length){s.pity=Math.min(PITY-1,Math.max(s.pity||0,...z));s.pityB={};}if(d.tut!==undefined)return s;s.tut=99;for(const u of Object.keys(s.heroes)){const h=s.heroes[u],id=hid(u),n=addHero(s,id).uid;s.heroes[n]={id,lv:h.lv,aw:h.aw||0,tal:h.tal||[0,0,0],ess:h.ess};delete s.heroes[u];
     s.team=s.team.map(x=>x===u?n:x);s.items.forEach(i=>{if(i.on===u)i.on=n;});for(let k=h.dup||0;k>0;k--)addHero(s,id);}
   s.platz=Math.min(PLATZ_MAX,Math.max(s.platz,Math.ceil(belegt(s)/PLATZ_PLUS)*PLATZ_PLUS));return s;}
@@ -129,7 +135,7 @@ function heroStats(s,id,o={}){
   const sets=[];for(const k in cnt){const n=Math.floor(cnt[k]/SETS[k].n);for(let j=0;j<n;j++){for(const q in SETS[k].s)add(q,SETS[k].s[q]);sets.push(k);}}
   const b=o.bonus||{};for(const k in b)add(k,b[k]);
   if(d.f==='grab')x.ls+=GABE.grab[gab];if(d.f==='licht')x.enp+=GABE.licht[gab];if(h.aw>=4)x.en0+=50;
-  const st={hp:Math.round((BASE.hp*g+flat.hp)*R.hp*(1+p.hp)),atk:Math.round((BASE.atk*g+flat.atk)*R.atk*(1+p.atk)),def:Math.round((BASE.def*g+flat.def)*R.def*(1+p.def)),spd:Math.round(BASE.spd*R.spd*(1+p.spd)),...x,keys,sets};
+  const W=dauerPlus(s),st={hp:Math.round((BASE.hp*g+flat.hp)*R.hp*(1+p.hp)*(1+W.hp)),atk:Math.round((BASE.atk*g+flat.atk)*R.atk*(1+p.atk)*(1+W.atk)),def:Math.round((BASE.def*g+flat.def)*R.def*(1+p.def)*(1+W.def)),spd:Math.round(BASE.spd*R.spd*(1+p.spd)),...x,keys,sets};
   st.power=Math.round((st.hp*.16+st.atk*2.2*(1+Math.min(1,st.crit)*(st.cd-1))+st.def*1.1)*(st.spd/100)*(1+x.ls+x.enp*.5+x.healp*.5+x.shieldp*.3+x.dr+x.thorns*.4+x.s0*.6+x.bj*.35+x.ex*.35+x.es*.25+x.fr*.4+x.dot*.15+x.en0*.0015)*(sec?1.15:1));
   return st;}
 // Secrets sind Joker: Sie zählen für den Teambonus als jede Fraktion. Ab Fusion 2 legt jeder Joker noch 5 % drauf.
@@ -148,11 +154,17 @@ const teamPower=s=>{const b=teamBonus(s).s;return s.team.filter(Boolean).reduce(
 const WARTEN=.9,foeMul=n=>Math.pow(1.067,Math.min(n,50)-1)*Math.pow(1.0635,Math.max(0,n-50))*(1+Math.min(n,60)*.12+Math.max(0,Math.min(n,60)-8)*.08)*(n>50?WARTEN:1);
 function foe(id,n,slot,o={}){const M=MOB[id]||{...HERO[id]},R=ROLE[M.role],m=foeMul(n)*(o.k||1),B=M.boss;
   return{id,name:M.name,f:M.f,role:M.role,boss:!!B,skill:M.skill||(HERO[id]&&HERO[id].skill),ops:M.ops||(HERO[id]&&HERO[id].ops)||null,slot,
-    hp:Math.round(BASE.hp*.52*m*R.hp*(B?5.2:1)*(o.hp||1)),atk:Math.round(BASE.atk*.56*m*R.atk*(B?1.55:1)),def:Math.round(BASE.def*.8*m*R.def),spd:Math.round(92*R.spd),crit:.05,cd:1.5,ls:0,thorns:0,dr:0,healp:0,shieldp:0,en0:0,enp:B?.1:-.15,dot:0,keys:{}};}
+    hp:Math.round(BASE.hp*.52*m*R.hp*(B?5.2:1)*(o.hp||1)),atk:Math.round(BASE.atk*.56*m*R.atk*(B?1.55:1)*(o.atk||1)),def:Math.round(BASE.def*.8*m*R.def),spd:Math.round(92*R.spd),crit:.05,cd:1.5,ls:0,thorns:0,dr:0,healp:0,shieldp:0,en0:0,enp:B?.1:-.15,dot:0,keys:{}};}
 function stageFoes(n){const R=REGION[Math.floor((n-1)/10)%10],i=(n-1)%10;
-  if(i===9)return[foe(R.boss,n,0),...(n>10?[foe(R.mobs[1],n,2),foe(R.mobs[1],n,4)]:[])];
+  if(i===9)return[{...foe(R.boss,n,0),kr:zyklusKraft(n),helfer:R.mobs[0],st0:n},...(n>10?[foe(R.mobs[1],n,2),foe(R.mobs[1],n,4)]:[])];
   const c=Math.min(5,2+Math.floor(i/3)+(n>10?1:0));const out=[];for(let k=0;k<c;k++){const tank=k<2;out.push(foe(i===4&&k===0?R.elite:R.mobs[(k+(i%2))%2],n,k,i===4&&k===0?{hp:1.6}:{}));}
   return out;}
+// Ab Zyklus II bekommt jeder Boss in jedem Zyklus eine Fähigkeit dazu, höchstens vier (KRAFT und KBOSS in data.js)
+const zyklusKraft=n=>{const w=weltNr(n);return Array.from({length:Math.min(4,zyklus(n))},(_,j)=>KBOSS[(w+j*3)%10]);};
+// Endboss, so stark wie ein Gegner von Stufe 105. Drei Phasen: angreifen, Helfer rufen, schnelle starke Schläge mit Vorwarnung
+const HERZ_ST=105,herzOffen=s=>s.stage>100;
+const herzFoes=()=>[{...foe('herz',HERZ_ST,0,{hp:.95,atk:.77}),phasen:[[.66,2],[.33,3]],helfer:'herzling',st0:HERZ_ST,fuehrer:1}];
+function herzSieg(s){if(s.herz)return null;s.herz=1;const r={rolle:10,waehl:[{k:'held'}]};give(s,r);s.rahmen=s.team.filter(Boolean).sort((a,b)=>heroStats(s,b).power-heroStats(s,a).power)[0]||null;return r;}
 const dunLevel=l=>3+l*5;
 function dungeonFoes(k,l){const D=DUNGEON[k],n=dunLevel(l);return[foe(D.boss,n,0),...D.adds.map((a,i)=>foe(a,n,i+1+(i>0?1:0)))].map((f,i)=>({...f,slot:[0,1,2,4][i]}));}
 function titanFoe(s){const f=foe('splittertitan',Math.max(5,s.stage),0);f.hp=1e15;f.titan=1;f.atk=Math.round(f.atk*.8);return f;}
@@ -263,12 +275,13 @@ const VORTEIL=.25; // Feuer > Natur > Wasser > Feuer, Licht und Schatten schlage
 const ULTT=.45,rate=(B,u)=>(u.spd/100)*(1+B.has(u,'haste'))*(1-(B.has(u,'slow')||0)); // Ausholzeit der Ulti; Tempo, mit dem der nächste Angriff näher rückt
 // Plätze: 0,1 vorn · 2,3,4 hinten
 class Battle{
-  constructor(heroes,foes,o={}){this.u=[];this.t=0;this.over=null;this.ev=[];this.limit=o.limit||90;this.dealt=0;this.auto=true;this.wait=o.wait??.9;
+  constructor(heroes,foes,o={}){this.u=[];this.t=0;this.over=null;this.ev=[];this.limit=o.limit||90;this.dealt=0;this.auto=true;this.wait=o.wait??.9;this.stat={ein:0,einAdv:0,aus:0,ausAdv:0,heil:0};
     heroes.forEach(h=>this.u.push(this.unit(h,0)));foes.forEach(f=>this.u.push(this.unit(f,1)));
     for(const u of this.u){if(u.keys.i_orakel){u.en=100;this.ev.push({e:'sec',u,k:'orakel'});}if(u.f==='flut'&&!u.boss)u.sh+=u.max*GABE.flut[u.gab||0];if(u.s0)u.sh+=u.max*u.s0;if(u.keys.opener){u.sh+=u.max*.25;this.st(u,{k:'taunt',t:4});}}}
-  unit(d,side){return{...d,side,max:d.hp,cur:d.hp,en:Math.min(90,d.en0||0),cdw:Math.random()*.5+.35,sh:0,st:[],dead:false,hits:0,out:0,healed:0,tick:1};}
+  unit(d,side){return{...d,side,max:d.hp,cur:d.hp,en:Math.min(90,d.en0||0),cdw:Math.random()*.5+.35,sh:0,st:[],dead:false,hits:0,out:0,healed:0,tick:1,...(d.kr?.length?{thorns:(d.thorns||0)+(d.kr.includes('dornen')?.12:0),kt:Object.fromEntries(d.kr.filter(k=>KRAFT[k].alle).map((k,i)=>[k,KRAFT[k].alle*.6+i*2])),kw:{}}:{})};}
   has(u,k){let v=0;for(const s of u.st)if(s.k===k)v=Math.max(v,s.v||1);return v;}
-  st(u,e,src){if(u.dead)return;if(e.k==='stun'&&(u.boss)){e={...e,t:e.t*.4};}const o=u.st.find(s=>s.k===e.k&&(e.k!=='poison'||s.n>=5));const x={...e,dps:e.m&&src?src.atk*e.m*(1+(src.dot||0)):0,src};
+  st(u,e,src){if(u.dead)return;if(e.k==='stun'&&u.side===0){if(this.t<(u.wach||0))return;u.wach=this.t+e.t+3;} // Nach jeder Betäubung ist ein Held 3 Sekunden sicher, so ist nie ein ganzes Team dauerhaft handlungsunfähig
+    if(e.k==='stun'&&(u.boss)){e={...e,t:e.t*.4};}const o=u.st.find(s=>s.k===e.k&&(e.k!=='poison'||s.n>=5));const x={...e,dps:e.m&&src?src.atk*e.m*(1+(src.dot||0)):0,src};
     if(o&&e.k!=='poison'){o.t=Math.max(o.t,e.t);o.dps=Math.max(o.dps||0,x.dps);o.v=Math.max(o.v||0,e.v||0);}else if(e.k==='poison'){if(u.st.filter(s=>s.k==='poison').length<5)u.st.push(x);}else u.st.push(x);
     this.ev.push({e:'status',u,k:e.k});}
   al(s){return this.u.filter(u=>u.side===s&&!u.dead);}
@@ -288,11 +301,12 @@ class Battle{
     if(o.add)this.st(b,o.add,a);
     if(b.keys.retaliate&&++b.hits%5===0)this.st(a,{k:'stun',t:1},b);
     return d;}
-  hurt(b,d,a,o={}){if(b.dead||b.unv>0)return;d=b.gott?1:Math.max(1,d);const raw=d;if(b.sh>0){const q=Math.min(b.sh,d);b.sh-=q;d-=q;}b.cur-=d;if(a){a.out+=raw;if(a.side===0)this.dealt+=raw;}
+  hurt(b,d,a,o={}){if(b.dead||b.unv>0)return;d=b.gott?1:Math.max(1,d);const raw=d;if(b.sh>0){const q=Math.min(b.sh,d);b.sh-=q;d-=q;}b.cur-=d;if(a){a.out+=raw;if(a.side===0)this.dealt+=raw;}const S1=this.stat;if(b.side===0){S1.ein+=raw;if(o.adv)S1.einAdv+=raw;}else{S1.aus+=raw;if(o.adv)S1.ausAdv+=raw;}
+    if(b.phasen?.length&&b.cur<=b.max*b.phasen[0][0]){const[p,k]=b.phasen.shift();b.cur=b.max*p;b.unv=1.8;b.st=[];this.phase(b,k);}
     this.energy(b,Math.min(12,raw/b.max*45));this.ev.push({e:'dmg',u:b,a,v:raw,crit:o.crit,adv:o.adv,dot:o.dot,quiet:o.quiet});
     if(b.cur<=0){if(b.keys.i_mantel&&!b.mantel){b.mantel=1;b.cur=1;b.unv=3;this.ev.push({e:'sec',u:b,k:'mantel'});return;}if(b.keys.undying&&!b.used){b.used=1;b.cur=b.max*.3;this.ev.push({e:'text',u:b,s:'Unsterblich!'});return;}
-      b.cur=0;b.dead=true;b.st=[];b.sh=0;this.ev.push({e:'die',u:b});if(b.keys.lastlight)this.al(b.side).forEach(x=>this.heal(b,x,x.max*.4));}}
-  heal(a,b,v,quiet){if(b.dead)return;v*=1+(a.healp||0);const n=Math.min(v,b.max-b.cur);b.cur+=n;a.healed+=n;if(a.keys.overheal&&v>n)b.sh=Math.min(b.max*.3,b.sh+(v-n));if(!quiet||n>b.max*.04)this.ev.push({e:'heal',u:b,v});}
+      b.cur=0;b.dead=true;b.totT=this.t;b.st=[];b.sh=0;this.ev.push({e:'die',u:b});if(b.fuehrer)this.al(b.side).forEach(x=>{x.dead=true;x.cur=0;x.st=[];this.ev.push({e:'die',u:x});});if(b.keys.lastlight)this.al(b.side).forEach(x=>this.heal(b,x,x.max*.4));}}
+  heal(a,b,v,quiet){if(b.dead)return;v*=1+(a.healp||0);const n=Math.min(v,b.max-b.cur);b.cur+=n;a.healed+=n;if(b.side===0)this.stat.heil+=n;if(a.keys.overheal&&v>n)b.sh=Math.min(b.max*.3,b.sh+(v-n));if(!quiet||n>b.max*.04)this.ev.push({e:'heal',u:b,v});}
   energy(u,v){if(!u.dead&&u.en<100)u.en=Math.min(100,u.en+v*(1+u.enp));}
   who(u,o){const E=this.al(1-u.side),A=this.al(u.side);switch(o.to){case'all':return E;case'front':{const f=E.filter(x=>x.slot<2);return f.length?f:E;}case'back':{const f=E.filter(x=>x.slot>1);return f.length?f:E;}
     case'rand':return Array.from({length:o.n||1},()=>pick(E));case'weak':return[E.reduce((m,x)=>x.cur<m.cur?x:m,E[0])];case'first':return Array(o.n||1).fill(this.target(u));
@@ -312,12 +326,17 @@ class Battle{
     // Der Spiegelsplitter wiederholt die erste Ulti sicher. Das Echo des Zeitwebers kommt dann nicht noch dazu
     if(erst){if(this.al(1-u.side).length){u.echoing=1;u.en=100;this.ev.push({e:'sec',u,k:'spiegel'});this.cast(u);u.echoing=0;}}
     else if(u.keys.echo&&!u.echoing&&Math.random()<.3){u.echoing=1;u.en=100;this.ev.push({e:'text',u,s:'Echo!'});this.cast(u);u.echoing=0;}}
+  // Neue Einheiten mitten im Kampf, höchstens fünf je Seite
+  rufe(u,n,hp){const da=new Set(this.al(u.side).map(x=>x.slot));for(const p of[1,3,2,4])if(n>0&&!da.has(p)){const x=this.unit(foe(u.helfer,u.st0,p,{hp,k:.9}),u.side);x.neuT=0;this.u=this.u.filter(q=>!(q.side===u.side&&q.dead&&q.slot===p));this.u.push(x);this.ev.push({e:'da',u:x});n--;}}
+  phase(u,k){this.ev.push({e:'phase',u,n:k});u.phase=k;if(k===2)this.rufe(u,3,.6);if(k===3){u.spd*=1.3;u.kr=['herzschlag'];u.kt={herzschlag:2.5};u.kw={};}}
+  // Fähigkeiten aus KRAFT: laufen auf eigener Uhr, starke kündigen sich an
+  kraft(u,dt){for(const k in u.kt){const K=KRAFT[k];u.kt[k]-=dt;if(u.kt[k]>0)continue;if(K.warn&&!u.kw[k]){u.kw[k]=1;u.kt[k]=K.warn;this.ev.push({e:'warn',u,k,t:K.warn});continue;}u.kw[k]=0;u.kt[k]=K.alle;this.ev.push({e:'kraft',u,k});KRAFTF[k](this,u);if(this.over||u.dead)return;}}
   step(dt){if(this.over)return;if(this.wait>0){this.wait-=dt;return;}this.t+=dt;const rage=this.t>45?1+(this.t-45)*.05:1;
     for(const u of this.u){if(u.dead)continue;if(u.unv>0)u.unv-=dt;
       u.tick-=dt;if(u.tick<=0){u.tick+=1;let dot=0,src=null,hot=0;for(const s of u.st){if(s.k==='burn'||s.k==='poison'){dot+=s.dps;src=s.src;}if(s.k==='hot')hot+=s.dps;}
         if(u.f==='wurzel'&&!u.boss)hot+=u.max*GABE.wurzel[u.gab||0];if(hot)this.heal(u,u,hot,hot<u.max*.02);if(dot){this.hurt(u,dot,src,{dot:1});if(u.dead)continue;}}
       for(const s of u.st)s.t-=dt;if(u.st.some(s=>s.t<=0))u.st=u.st.filter(s=>s.t>0);
-      if(this.has(u,'stun'))continue;
+      if(this.has(u,'stun'))continue;if(u.kt)this.kraft(u,dt);if(u.dead)continue;
       if(u.en>=100&&u.ops&&(this.auto||u.side===1)){if(!(u.hold>0)){u.hold=ULTT;}u.hold-=dt;if(u.hold<=0){u.hold=0;this.cast(u);u.cdw=Math.max(u.cdw,.7);}continue;}
       u.cdw-=dt*(u.spd/100)*(1+this.has(u,'haste'))*(1-(this.has(u,'slow')||0));
       if(u.cdw<=0){u.cdw+=1.55;const b=u.role==='heiler'&&u.side===0&&this.al(0).some(x=>x.cur<x.max*.85)?null:this.target(u);
@@ -327,6 +346,28 @@ class Battle{
       if(!this.al(1).length){this.over='win';break;}if(!this.al(0).length){this.over='lose';break;}}
     if(!this.over&&!this.al(1).length)this.over='win';if(!this.over&&!this.al(0).length)this.over='lose';if(!this.over&&this.t>=this.limit)this.over='time';}
 }
+// Was die Fähigkeiten tun (Namen, Texte und Takt stehen in KRAFT)
+const KRAFTF={
+  wut:(B,u)=>{if(u.cur<u.max*.5)B.st(u,{k:'haste',t:6,v:.35});},
+  flut:(B,u)=>B.al(1-u.side).forEach(b=>B.hit(u,b,.8,{add:{k:'slow',t:4,v:.3}})),
+  sporen:(B,u)=>B.al(1-u.side).forEach(b=>B.st(b,{k:'poison',t:6,m:.16},u)),
+  stich:(B,u)=>{const L=B.al(1-u.side),b=L.sort((a,c)=>c.atk-a.atk)[0];if(b)B.st(b,{k:'stun',t:2},u);},
+  beben:(B,u)=>B.al(1-u.side).forEach(b=>B.hit(u,b,1.1)),
+  panzer:(B,u)=>{u.sh=Math.min(u.max*.2,u.sh+u.max*.06);B.ev.push({e:'shield',u});},
+  ruf:(B,u)=>B.rufe(u,2,.6),
+  fluch:(B,u)=>B.al(1-u.side).forEach(b=>B.st(b,{k:'atkdown',t:5,v:.25},u)),
+  raub:(B,u)=>B.al(1-u.side).forEach(b=>{b.en=Math.max(0,b.en-22);}),
+  heil:(B,u)=>B.heal(u,u,u.max*.05),
+  schrei:(B,u)=>{const L=B.al(1-u.side);for(let i=0;i<2&&L.length>1;i++)B.st(L.splice(Math.floor(Math.random()*L.length),1)[0],{k:'stun',t:1.6},u);},
+  herzschlag:(B,u)=>B.al(1-u.side).forEach(b=>B.hit(u,b,1.3)),
+};
+// Hauptgrund einer Niederlage, aus den echten Kampfdaten: front, heilung, schaden oder fraktion
+function verlustGrund(B){const H=B.u.filter(u=>u.side===0),F=B.u.filter(u=>u.side===1),q=B.stat,T=Math.max(1,B.t),W={schaden:0,front:0,heilung:0,fraktion:0};
+  const rest=F.reduce((a,u)=>a+(u.dead?0:u.cur),0)/Math.max(1,F.reduce((a,u)=>a+u.max,0));W.schaden=B.over==='time'?2:.12+rest*.8;
+  const vorn=H.filter(u=>u.slot<2),tv=vorn.length?Math.max(...vorn.map(u=>u.dead?u.totT??T:T)):0;W.front=vorn.length?Math.max(0,.55-tv/T)*2.4:1.1; // dass die Front zuerst fällt, ist normal, auffällig ist es erst in der ersten Hälfte
+  const heiler=H.some(u=>u.role==='heiler');if(T>7)W.heilung=heiler?.7*Math.max(0,1-q.heil/Math.max(1,q.ein)/.3):.7;
+  const f=q.einAdv/Math.max(1,q.ein)-q.ausAdv/Math.max(1,q.aus);if(f>.3)W.fraktion=.5+f*.7;
+  return Object.keys(W).reduce((a,k)=>W[k]>W[a]?k:a,'schaden');}
 function teamUnits(s){const b=teamBonus(s).s;return s.team.map((uid,slot)=>{if(!uid)return null;const id=hid(uid),d=HERO[id],h=s.heroes[uid];return{id,uid,slot,name:d.name,f:d.f,role:d.role,skill:d.skill,ops:d.ops,aw:h.aw,gab:h.aw>=2?1:0,pow:h.aw>=5?1.6:h.aw>=3?1.25:1,...heroStats(s,uid,{bonus:b})};}).filter(Boolean);}
 
 /* ---------- Automatik-Helfer ---------- */
