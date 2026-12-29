@@ -21,9 +21,9 @@ function newState(){
   return{v:1,saved:now(),gold:300,essenz:40,kristall:600,schluessel:4,keyT:now(),stage:1,farm:0,auto:true,speed:2,ton:true,volM:.65,volS:.8,fps:60,wenig:false,
     heroes:{},team:[null,null,null,null,null],index:{},lohn:{},nextHero:1,jagd:null,platz:PLATZ0,tut:0,
     items:[],nextItem:1,iidx:{},beutel:BAG0,autoV:-1,pity:0,frei:{basis:0,alle:0},chestT:now(),chestI:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
-    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,offen:{},herz:0,sgl:0,rahmen:null,perlen:0,splitter:{glut:0,flut:0,wurzel:0,grab:0,licht:0},waehl:[],turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
+    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,offen:{},herz:0,sgl:0,rahmen:null,ev:{w:'',ok:[]},pruef:{m:'',l:1},perlen:0,splitter:{glut:0,flut:0,wurzel:0,grab:0,licht:0},waehl:[],turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
     tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
-    n:{truhe:0,lvl:0,auf:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
+    n:{lruf:0,fus:0,truhe:0,lvl:0,auf:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
 }
 /* ---------- Heldeninventar: jeder beschworene Held ist ein eigenes Exemplar mit eigener Kennung, z. B. brandt~7 ---------- */
 const hid=u=>u?String(u).split('~')[0]:u; // Kennung -> Held in data.js
@@ -55,7 +55,7 @@ function fFuell(s,u,wahl=[]){const K=fKosten(s,u),weg=new Set(wahl.flat());retur
 const fVoll=(s,u,w)=>{const K=fKosten(s,u);return K.length>0&&K.every(([,n],i)=>(w[i]||[]).length===n);};
 // Reicht der Vorrat? Zählt auch Secrets, die man von Hand wählen muss
 function fKann(s,u){const K=fKosten(s,u);if(!K.length)return false;const weg=new Set();for(const[t,n]of K.slice().reverse()){let k=0;for(const x of opfer(s,u,t)){if(k>=n)break;if(!weg.has(x)){weg.add(x);k++;}}if(k<n)return false;}return true;}
-function fusion(s,u,w){if(!fVoll(s,u,w))return false;const L=w.flat(),K=fKosten(s,u);if(new Set(L).size!==L.length||L.some(x=>!s.heroes[x]||x===u||s.heroes[x].lock||s.team.includes(x))||K.some(([t],i)=>w[i].some(x=>!fArt(s,u,t,x))))return false;L.forEach(x=>entferne(s,x));s.heroes[u].aw++;s.n.awake++;return true;}
+function fusion(s,u,w){if(!fVoll(s,u,w))return false;const L=w.flat(),K=fKosten(s,u);if(new Set(L).size!==L.length||L.some(x=>!s.heroes[x]||x===u||s.heroes[x].lock||s.team.includes(x))||K.some(([t],i)=>w[i].some(x=>!fArt(s,u,t,x))))return false;L.forEach(x=>entferne(s,x));s.heroes[u].aw++;s.n.awake++;s.n.fus++;return true;}
 function entferne(s,u){const k=kosten(s.heroes[u].lv);s.gold+=k.gold;s.essenz+=s.heroes[u].ess||0;s.perlen+=s.heroes[u].pe||0;s.items.forEach(i=>{if(i.on===u)i.on=null;});delete s.heroes[u];}
 const ABSCHIED={'-1':1,0:2,1:5,2:25,3:120,4:3000},abschied=(s,u)=>ABSCHIED[HERO[hid(u)].r]*(1+s.heroes[u].aw);
 const LVCAP={'-1':50,0:50,1:50,2:65,3:80,4:110},lvCap=h=>{const r=HERO[h.id].r;return LVCAP[r]+h.aw*(r===4?15:20);};
@@ -105,13 +105,13 @@ const itemOpfer=(s,i)=>gleiche(s,i).filter(x=>!x.lock);
 const opferOk=(s,i,L,n)=>{const G=gleiche(s,i);return L.length===n&&new Set(L).size===n&&L.every(x=>G.includes(x));};
 const fusGeht=(s,i)=>!i.sec&&(i.f||0)<FUS_MAX&&itemOpfer(s,i).length>0;
 function itemFusion(s,i,x){itemStufe(s);const g=fusGold(i);if(i.sec||(i.f||0)>=FUS_MAX||!opferOk(s,i,[x],1)||s.gold<g)return null;s.gold-=g;s.items=s.items.filter(q=>q!==x);
-  (i.ein=i.ein||[]).push({...x,lock:false});const b=bonusPlus(i);(i.fb=i.fb||[]).push(b);i.f=(i.f||0)+1;s.n.bestUp=Math.max(s.n.bestUp,i.f);return b;}
+  (i.ein=i.ein||[]).push({...x,lock:false});const b=bonusPlus(i);(i.fb=i.fb||[]).push(b);i.f=(i.f||0)+1;if(i.f>(i.fm||0)){i.fm=i.f;s.n.fus++;}s.n.bestUp=Math.max(s.n.bestUp,i.f);return b;}
 // Zurücksetzen: auf +0, alle wirklich eingesetzten Teile kommen zurück, das Gold nicht
 function zurueck(s,i){if(!i.f)return 0;for(const k of i.fb||[])if(i.subs[k]&&--i.subs[k]<1)delete i.subs[k];const L=i.ein||[];s.items.push(...L);delete i.ein;delete i.fb;i.f=0;return L.length;}
 // Hochschmelzen: 3 gleiche Teile werden 1 Teil der nächsten Seltenheit. Teile, die schon in der Fusion stecken, zählen mit, übrige kommen zurück
 const drinZahl=i=>Math.min(2,(i.ein||[]).length);
 function schmelzen(s,i,L){const n=2-drinZahl(i);if(i.sec||i.r>3||!opferOk(s,i,L,n))return false;const ein=(i.ein||[]).slice(0,2-n);zurueck(s,i);s.items=s.items.filter(x=>!L.includes(x)&&!ein.includes(x));
-  const alt=eigen(i);i.r++;const frei=Object.keys(SUBS).filter(k=>!i.subs[k]);if(Object.keys(i.subs).length<4)i.subs[pick(frei)]=1;else i.subs[pick(Object.keys(i.subs))]++;if(i.r>1)i.e=alt||pick(eigenFuer(i.slot));return true;}
+  const alt=eigen(i);i.r++;const frei=Object.keys(SUBS).filter(k=>!i.subs[k]);if(Object.keys(i.subs).length<4)i.subs[pick(frei)]=1;else i.subs[pick(Object.keys(i.subs))]++;if(i.r>1)i.e=alt||pick(eigenFuer(i.slot));delete i.fm;s.n.fus++;return true;}
 // Zwei überzählige Secret-Teile gegen eins, das noch fehlt. Das letzte Exemplar und angelegte Teile bleiben
 const secFehlt=s=>Object.keys(SECTEIL).filter(k=>!s.items.some(i=>i.sec===k));
 const secUeber=s=>Object.keys(SECTEIL).flatMap(k=>s.items.filter(i=>i.sec===k).sort((a,b)=>!!b.on-!!a.on).slice(1).filter(i=>!i.on));
@@ -155,8 +155,9 @@ const WARTEN=.9,foeMul=n=>Math.pow(1.067,Math.min(n,50)-1)*Math.pow(1.0635,Math.
 function foe(id,n,slot,o={}){const M=MOB[id]||{...HERO[id]},R=ROLE[M.role],m=foeMul(n)*(o.k||1),B=M.boss;
   return{id,name:M.name,f:M.f,role:M.role,boss:!!B,skill:M.skill||(HERO[id]&&HERO[id].skill),ops:M.ops||(HERO[id]&&HERO[id].ops)||null,slot,
     hp:Math.round(BASE.hp*.52*m*R.hp*(B?5.2:1)*(o.hp||1)),atk:Math.round(BASE.atk*.56*m*R.atk*(B?1.55:1)*(o.atk||1)),def:Math.round(BASE.def*.8*m*R.def),spd:Math.round(92*R.spd),crit:.05,cd:1.5,ls:0,thorns:0,dr:0,healp:0,shieldp:0,en0:0,enp:B?.1:-.15,dot:0,keys:{}};}
-function stageFoes(n){const R=REGION[Math.floor((n-1)/10)%10],i=(n-1)%10;
-  if(i===9)return[{...foe(R.boss,n,0),kr:zyklusKraft(n),helfer:R.mobs[0],st0:n},...(n>10?[foe(R.mobs[1],n,2),foe(R.mobs[1],n,4)]:[])];
+function stageFoes(n){return volk(REGION[Math.floor((n-1)/10)%10],(n-1)%10,n,zyklusKraft(n));}
+function volk(R,i,n,kr){
+  if(i===9)return[{...foe(R.boss,n,0),kr,helfer:R.mobs[0],st0:n},...(n>10?[foe(R.mobs[1],n,2),foe(R.mobs[1],n,4)]:[])];
   const c=Math.min(5,2+Math.floor(i/3)+(n>10?1:0));const out=[];for(let k=0;k<c;k++){const tank=k<2;out.push(foe(i===4&&k===0?R.elite:R.mobs[(k+(i%2))%2],n,k,i===4&&k===0?{hp:1.6}:{}));}
   return out;}
 // Ab Zyklus II bekommt jeder Boss in jedem Zyklus eine Fähigkeit dazu, höchstens vier (KRAFT und KBOSS in data.js)
@@ -223,7 +224,7 @@ function preis(s,b,n){const k=tor(b),r=Math.min(n,s.rolle[k]),a=!FACTION[k]?0:Ma
 function zahle(s,b,n){const p=preis(s,b,n);if(!p.geht)return false;s.rolle[p.k]-=p.rollen;s.rolle.alle-=p.alle;s.kristall-=p.kristall;return true;}
 const pityVon=s=>s.pity; // ein Zähler für alle Tore
 const secrets=f=>Object.keys(HERO).filter(i=>HERO[i].r===4&&(!f||HERO[i].f===f));
-function pullOne(s,b,min=1){const f=FACTION[b]?b:null,basis=b==='basis',G=basis?[]:secrets(f),R=chancen(b);s.n.pull++;if(G.length&&(s.test?.secret||Math.random()<SECRET*G.length)){if(s.test)s.test.secret=0;return neuHeld(s,pick(G),4);}
+function pullOne(s,b,min=1){if(tor(b)==='alle')s.n.lruf++;const f=FACTION[b]?b:null,basis=b==='basis',G=basis?[]:secrets(f),R=chancen(b);s.n.pull++;if(G.length&&(s.test?.secret||Math.random()<SECRET*G.length)){if(s.test)s.test.secret=0;return neuHeld(s,pick(G),4);}
   let x=Math.random(),r=basis?-1:1;for(const k of[3,2,1,0])if(R[k]){if(x<R[k]){r=k;break;}x-=R[k];}
   if(!basis){const p=s.pity+1;if(p>=PITY)r=3;r=Math.max(r,min);s.pity=r===3?0:p;}
   const w=wunschListe(s,r,f),alle=Object.keys(HERO).filter(i=>HERO[i].r===r&&(!f||HERO[i].f===f)),rest=alle.filter(i=>!w.includes(i));return neuHeld(s,pick(w.length&&(Math.random()<WUNSCH||!rest.length)?w:rest),r);}
@@ -238,7 +239,12 @@ function pullMany(s,n,b){const out=[];for(let i=0;i<n;i++)out.push(pullOne(s,b,n
 const tagKey=(t=now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const wochKey=(t=now())=>{const d=new Date(t);d.setHours(12);d.setDate(d.getDate()-(d.getDay()+6)%7);return tagKey(d);};
 // Neuer Tag oder neue Woche: Zähler merken, Aufgaben zurücksetzen
-function tageswechsel(s){let neu=false;if(s.tag.d!==tagKey()){if(offen(s,'tag'))for(const z of TAGSTUFEN)tagHol(s,z);s.tag={d:tagKey(),n:{...s.n},ok:[]};neu=true;}if(s.woche.d!==wochKey())s.woche={d:wochKey(),n:{...s.n},ok:[]};return neu;} // volle Truhen vom Vortag gehen nicht verloren
+function tageswechsel(s){let neu=false;s.ev.w=s.ev.w||s.woche.d||wochKey();if(s.tag.d!==tagKey()){if(offen(s,'tag'))for(const z of TAGSTUFEN)tagHol(s,z);s.tag={d:tagKey(),n:{...s.n},ok:[]};neu=true;}if(s.woche.d!==wochKey()){evEnde(s);s.woche={d:wochKey(),n:{...s.n},ok:[]};s.ev={w:wochKey(),ok:[]};}if(s.pruef.m!==monatKey())s.pruef={m:monatKey(),l:1};return neu;} // volle Truhen vom Vortag gehen nicht verloren
+/* Wochen-Event: fester Wechsel, gezählt wird ab Montag (Zähler aus S.woche). Was erreicht, aber nicht abgeholt wurde, kommt beim Wechsel von selbst (S.evPost ist nur das Fenster dazu) */
+const evNr=w=>(((Math.round((new Date(w+'T12:00')-new Date('2026-12-28T12:00'))/6048e5))%4)+4)%4,evVon=(w=wochKey())=>EVENTS[evNr(w)],evNaechst=()=>EVENTS[(evNr(wochKey())+1)%4];
+const evStand=(s,E=evVon(s.ev.w||wochKey()))=>werkStand(s,'woche',E),evBereit=s=>offen(s,'event')&&evVon(s.ev.w||wochKey()).z.some((z,i)=>!s.ev.ok.includes(i)&&evStand(s)>=z);
+function evHol(s,i){const E=evVon(s.ev.w||wochKey());if(!offen(s,'event')||!E.r[i]||s.ev.ok.includes(i)||evStand(s,E)<E.z[i])return null;s.ev.ok.push(i);const r=konkret(s,E.r[i]);give(s,r);return r;}
+function evEnde(s){if(!s.ev.w||s.ev.w!==s.woche.d||!offen(s,'event'))return;const E=evVon(s.ev.w),r={};E.z.forEach((z,i)=>{const x=evHol(s,i);if(x)for(const k in x)r[k]=Array.isArray(x[k])?[...(r[k]||[]),...x[k]]:(r[k]||0)+x[k];});if(Object.keys(r).length)s.evPost={n:E.n,r};}
 const werkStand=(s,art,q)=>Math.max(0,(s.n[q.k]||0)-(s[art].n[q.k]||0));
 // Tagesaufgaben: je 20 Punkte, nur was schon frei ist. Bei 20, 40, 60, 80 und 100 Punkten wartet eine Truhe
 const TAGSTUFEN=[20,40,60,80,100],tagListe=s=>TAGWERK.filter(q=>!q.ab||offen(s,q.ab)),tagPunkte=s=>Math.min(100,tagListe(s).filter(q=>werkStand(s,'tag',q)>=q.z).length*20);
@@ -258,17 +264,20 @@ function splitterRuf(s,f){if(!(s.splitter[f]>=SPLITTER))return null;s.splitter[f
 function waehle(s,f){const w=s.waehl[0];if(!w||!FACTION[f])return null;s.waehl.shift();if(w.k==='splitter'){s.splitter[f]+=w.n;return{['s_'+f]:w.n};}return{held:neuHeld(s,pick(fuenfer(f)),3)};}
 
 /* ---------- Türme: endlos, jede Etage etwas schwerer ---------- */
-const turmStufe=l=>2+Math.round(l*1.7);
-function turmFoes(k,l){const n=turmStufe(l),F=Object.keys(FACTION),f=k==='alle'?F[(l-1)%5]:k,[M,B]=TURMVOLK[f];if(l%10===0)return[foe(B[(l/10-1)%2|0],n,0),foe(M[l%4],n,2),foe(M[(l+1)%4],n,4)];
+// Turm der Prüfung (k = 'pruef'): Etage 1 bis 100, danach 101 bis 200 als schwerer Modus. Etage e ist so schwer wie Stufe 60 + 0,7 x e, jede zehnte ein Boss mit eigener Regel. Jeden Monat neu (monatswechsel)
+const turmStufe=(l,k)=>k==='pruef'?60+.7*l:2+Math.round(l*1.7),turmL=(s,k)=>k==='pruef'?s.pruef.l:s.turm[k];
+const pruefRegel=l=>{const i=Math.floor((l-1)%100/10);return l>100?[PRUEFREGEL[i],PRUEFREGEL[(i+3)%10]]:[PRUEFREGEL[i]];},pruefFoes=l=>volk(REGION[Math.floor((l-1)%100/10)],(l-1)%10,turmStufe(l,'pruef'),pruefRegel(l));
+const monatKey=()=>tagKey().slice(0,7),monatRest=()=>{const d=new Date(now());return(new Date(d.getFullYear(),d.getMonth()+1,1)-d)/1e3;};
+function turmFoes(k,l){if(k==='pruef')return pruefFoes(l);const n=turmStufe(l),F=Object.keys(FACTION),f=k==='alle'?F[(l-1)%5]:k,[M,B]=TURMVOLK[f];if(l%10===0)return[foe(B[(l/10-1)%2|0],n,0),foe(M[l%4],n,2),foe(M[(l+1)%4],n,4)];
   if(l%5===0){const H=Object.keys(HERO).filter(i=>HERO[i].r>0&&HERO[i].r<4&&(k==='alle'||HERO[i].f===k)),vorn=H.filter(i=>['tank','kaempfer'].includes(HERO[i].role)),hint=H.filter(i=>!vorn.includes(i)),w=(L,i)=>L[(l*3+i*5)%L.length],T=[w(vorn,0),w(vorn,1),w(hint,0),w(hint,1),w(hint,2)].slice(0,k==='alle'?5:4);return[...new Set(T)].map((id,i)=>foe(id,n,i,{k:.92}));}
   return Array.from({length:Math.min(5,3+(l>8)+(l>20))},(_,i)=>foe(M[(i+l)%4],n,i));}
-const turmPerlen=(k,l)=>Math.round(k==='alle'?4+.2*l:2+.1*l),turmSplitter=l=>l%10===5?3:l%10===0?7:0;
+const turmPerlen=(k,l)=>k==='pruef'?0:Math.round(k==='alle'?4+.2*l:2+.1*l),turmSplitter=l=>l%10===5?3:l%10===0?7:0;
 // Belohnung einer Etage ohne Teile, auch für die Vorschau. teil = ein Teil, mindestens Episch
 const TURMEXTRA={glut:{goldH:2},flut:{essH:2},wurzel:{schluessel:2},grab:{teil:1},licht:{kristall:30}};
-function turmGabe(k,l){const r={};if(k==='alle'){if(l%5===0){r.kristall=50;r.teil=1;}if(l%10===0)r.rolle=2;if(l%50===0)r.waehl=[{k:'held'}];}else if(l%5===0){r['s_'+k]=turmSplitter(l);if(l%10===0)r['r_'+k]=1;Object.assign(r,TURMEXTRA[k]);}return r;}
-function turmLohn(s,k,l){const n=turmStufe(l),m=k==='alle'?8:4,g=konkret(s,turmGabe(k,l)),r={...g,gold:(g.gold||0)+stageGold(n)*m,essenz:(g.essenz||0)+stageEss(n)*m,perlen:turmPerlen(k,l),items:[]};s.turm[k]++;s.n.turm++;give(s,r);if(r.teil)r.items.push(makeItem(s,{min:2,luck:.6}));r.items.forEach(i=>addItem(s,i));return r;}
+function turmGabe(k,l){const r={};if(k==='pruef'){if(l<=100){if(l%10===0)r.rolle=1;if(l%20===0)r.kristall=60;if(l===100)r.waehl=[{k:'held'}];}else{if(l%10===0)r.teil=1;if(l%20===0)r.waehl=[{k:'splitter',n:6}];}return r;}if(k==='alle'){if(l%5===0){r.kristall=50;r.teil=1;}if(l%10===0)r.rolle=2;if(l%50===0)r.waehl=[{k:'held'}];}else if(l%5===0){r['s_'+k]=turmSplitter(l);if(l%10===0)r['r_'+k]=1;Object.assign(r,TURMEXTRA[k]);}return r;}
+function turmLohn(s,k,l){const n=turmStufe(l,k),m=k==='alle'?8:4,g=konkret(s,turmGabe(k,l)),r={...g,gold:(g.gold||0)+stageGold(n)*m,essenz:(g.essenz||0)+stageEss(n)*m,perlen:turmPerlen(k,l),items:[]};if(k==='pruef')s.pruef.l++;else s.turm[k]++;s.n.turm++;give(s,r);if(r.teil)r.items.push(makeItem(s,{min:2,luck:.6}));r.items.forEach(i=>addItem(s,i));return r;}
 // Fraktionstürme: das stärkste Team dieser Fraktion tritt von selbst an
-function turmTeam(s,k){if(k==='alle')return s.team;const P={};for(const u in s.heroes)if(HERO[hid(u)].f===k)P[u]=heroStats(s,u).power;const L=Object.keys(P).sort((a,b)=>P[b]-P[a]).filter((u,i,a)=>a.findIndex(x=>hid(x)===hid(u))===i),vorn=L.filter(u=>['tank','kaempfer'].includes(HERO[hid(u)].role)).slice(0,2),rest=L.filter(u=>!vorn.includes(u)),T=[vorn[0]||null,vorn[1]||null,null,null,null];for(const i of[2,3,4,1,0])if(!T[i])T[i]=rest.shift()||null;return T;}
+function turmTeam(s,k){if(k==='alle'||k==='pruef')return s.team;const P={};for(const u in s.heroes)if(HERO[hid(u)].f===k)P[u]=heroStats(s,u).power;const L=Object.keys(P).sort((a,b)=>P[b]-P[a]).filter((u,i,a)=>a.findIndex(x=>hid(x)===hid(u))===i),vorn=L.filter(u=>['tank','kaempfer'].includes(HERO[hid(u)].role)).slice(0,2),rest=L.filter(u=>!vorn.includes(u)),T=[vorn[0]||null,vorn[1]||null,null,null,null];for(const i of[2,3,4,1,0])if(!T[i])T[i]=rest.shift()||null;return T;}
 
 /* ---------- Kampf ---------- */
 const VORTEIL=.25; // Feuer > Natur > Wasser > Feuer, Licht und Schatten schlagen sich gegenseitig

@@ -1,17 +1,17 @@
 // Welten: je Welt ein ganzes gemaltes Bild (welt/s<Nr>.webp, 544 x 544, gebaut mit werkzeuge/szenen.py). Die Karte steht still,
 // darüber lebt es ab und zu: Vögel, Fische, Fledermäuse, Licht, Wolkenschatten, Wetter. 1 Bildpunkt = 1 Figurenpixel, 2 = 1 Einheit.
 // Alles liegt auf ganzen Bildschirmpunkten, das Bild wird während der Bewegung nie neu vergrößert.
-const WELTEN=13,BW={},BU=new Map(),SB=544;
-const wNr=i=>i>=10&&i<WELTEN?i:((i%10)+10)%10; // 10 = Halle im Turm, 11 = Herz von Evermyth, 12 = Labyrinth
+const WELTEN=14,BW={},BU=new Map(),SB=544;
+const wNr=i=>i>=10&&i<WELTEN?i:((i%10)+10)%10; // 10 = Halle im Turm, 11 = Herz von Evermyth, 12 = Labyrinth, 13 = Turm der Prüfung
 let ZYK=0;const weltZyklus=z=>{ZYK=z;}; // Zyklus der Welt, ab 1 in dunklen Farben (ZTON in data.js)
 const WL={},ladeWelt=i=>WL[i]??=bild('welt/s'+i+'.webp').then(im=>{BW[i]=im;});
 // Zum Start reichen Wiese und Portalhöhle, die aktuelle Welt lädt ui.js, der Rest folgt nacheinander im Hintergrund
 const ladeWelten=()=>Promise.all([0,9].map(ladeWelt)),ladeRest=async()=>{for(let i=0;i<11;i++)await ladeWelt(i);};
 // Zeile im Bild, an der der freie Boden beginnt
-const HZ=[270,205,222,225,288,262,225,245,330,308,270,280,280];
+const HZ=[270,205,222,225,288,262,225,245,330,308,270,280,280,280];
 // Welche Bildpunkte einer Welt von selbst leuchten (Lava, Kristalle, Pilze, Laternen); sie glimmen langsam auf und ab
-const HELL={2:(r,g,b)=>r>235&&g>170&&b<130,3:(r,g,b)=>r>240&&g>170&&b<130,4:(r,g,b)=>r>190&&g>60&&b<90,5:(r,g,b)=>r>235&&g>150&&b<110,6:(r,g,b)=>r>200&&g>120&&b<120,7:(r,g,b)=>r>225&&g>150&&b<130,8:(r,g,b)=>r>235&&g>190&&b<140,9:(r,g,b)=>{const m=Math.max(r,g,b);return m>165&&m-Math.min(r,g,b)>100;},10:(r,g,b)=>r>205&&g>115&&b<120,11:(r,g,b)=>r>190&&g<110&&b<130,12:(r,g,b)=>b>190&&g>120&&r<170};
-const PULS={2:[1.1,.05,.32],3:[.7,.03,.14],4:[1.3,.08,.42],5:[.8,.05,.3],6:[2.1,.12,.4],7:[1.2,.06,.3],8:[.8,.03,.18],9:[.9,.04,.34],10:[2.6,.14,.36],11:[3.1,.1,.6],12:[1.6,.08,.36]};
+const HELL={2:(r,g,b)=>r>235&&g>170&&b<130,3:(r,g,b)=>r>240&&g>170&&b<130,4:(r,g,b)=>r>190&&g>60&&b<90,5:(r,g,b)=>r>235&&g>150&&b<110,6:(r,g,b)=>r>200&&g>120&&b<120,7:(r,g,b)=>r>225&&g>150&&b<130,8:(r,g,b)=>r>235&&g>190&&b<140,9:(r,g,b)=>{const m=Math.max(r,g,b);return m>165&&m-Math.min(r,g,b)>100;},10:(r,g,b)=>r>205&&g>115&&b<120,11:(r,g,b)=>r>190&&g<110&&b<130,12:(r,g,b)=>b>190&&g>120&&r<170,13:(r,g,b)=>b>200&&g>130&&r<150};
+const PULS={2:[1.1,.05,.32],3:[.7,.03,.14],4:[1.3,.08,.42],5:[.8,.05,.3],6:[2.1,.12,.4],7:[1.2,.06,.3],8:[.8,.03,.18],9:[.9,.04,.34],10:[2.6,.14,.36],11:[3.1,.1,.6],12:[1.6,.08,.36],13:[1.9,.1,.4]};
 // Ausschnitt für eine Fläche von W x H Bildschirmpunkten: z = Bildschirmpunkte je Bildpunkt
 function ausschnitt(i,W,H,z){z=Math.max(z,W/SB,H/SB);const n=H/z,oy=Math.round(Math.max(0,Math.min(SB-n,HZ[i]-.33*n))),ox=Math.floor((SB-W/z)/2);return{z,ox,oy,Y:Math.round((HZ[i]-oy)*z)};}
 const weltBoden=(i,W,H,z)=>ausschnitt(wNr(i),W,H,z).Y; // Bildschirmzeile, ab der man stehen kann
@@ -73,7 +73,8 @@ const LEBEN=[
   {hinten(g,w,h,z,t){strahlen(g,w,h*.7,t,'#c0d0ff',3,.1*abUndZu(t,20,13));glanz(g,w,z*.25,z-8,t,0,'#f0e0ff',12,.45);schwarm(g,w,t,'#081418','#1c4448',{art:'maus',y:z*.5,n:3,schlag:11,alle:31,dauer:8});tropfen(g,w,z,h,t,0);},vorn(g,w,h,z,t){teile(g,w,h,t,0,{n:18,v:[1,-4],c:['#ff9ab0','#9affc0','#9ac4ff','#ffd87a','#d8b0ff'],blink:.7,kreuz:1});}},
   {hinten(g,w,h,z,t){strahlen(g,w,h*.7,t,'#a8b8ff',3,.1);glanz(g,w,z+5,h-8,t,0,'#ffd88a',7);},vorn(g,w,h,z,t){teile(g,w,h,t,0,{n:12,v:[2,-9],c:['#ffc860','#ff9a3c'],blink:1});teile(g,w,h,t,0,{n:10,v:[1,1],c:'#a8a0d0',k:6,a:.4,z:[.5,1]});}},
   {hinten(g,w,h,z,t){nebel(g,w,z-8,t,'#a02038',4,.2,0);glanz(g,w,z+10,h-6,t,0,'#ff6a7a',9);},vorn(g,w,h,z,t){teile(g,w,h,t,0,{n:24,v:[2,-14],c:['#ff4a5c','#ff9aa0','#8a1c30'],wob:6,z:[1,.5,1.5],blink:1.1});teile(g,w,h,t,0,{n:8,v:[-2,-3],c:'#1a0c1c',k:7,a:.8,z:[1.5,2]});}},
-  {hinten(g,w,h,z,t){strahlen(g,w,h*.6,t,'#a8b8ff',3,.09);schwarm(g,w,t,'#0a0814','#2c2848',{art:'maus',y:z*.4,n:4,schlag:11,alle:17,dauer:7});nebel(g,w,z-6,t,'#6a5ab0',4,.2,0);},vorn(g,w,h,z,t){irrlicht(g,w,z,h,t,0,'#7ab8ff',2);nebel(g,w,h-32,t,'#4a3a88',7,.24,0);}}];
+  {hinten(g,w,h,z,t){strahlen(g,w,h*.6,t,'#a8b8ff',3,.09);schwarm(g,w,t,'#0a0814','#2c2848',{art:'maus',y:z*.4,n:4,schlag:11,alle:17,dauer:7});nebel(g,w,z-6,t,'#6a5ab0',4,.2,0);},vorn(g,w,h,z,t){irrlicht(g,w,z,h,t,0,'#7ab8ff',2);nebel(g,w,h-32,t,'#4a3a88',7,.24,0);}},
+  {hinten(g,w,h,z,t){strahlen(g,w,h*.5,t,'#9ab0ff',2,.08);schwarm(g,w,t,'#0c0a1c','#3a3468',{y:z*.35,n:5,schlag:5,alle:19,dauer:9});nebel(g,w,z-14,t,'#7a5ac8',5,.26,0);},vorn(g,w,h,z,t){teile(g,w,h,t,0,{n:16,v:[5,-4],c:['#7ab8ff','#c8e0ff'],wob:4,z:[1,.5,1.5],blink:1.2});}}];
 /* ---------- Zeichnen. g steht in Einheiten, t < 0 heißt Standbild ohne Leben ---------- */
 function weltHinten(g,i,w,h,t=-1){i=wNr(i);const A=g.getTransform(),W=g.canvas.width,H=g.canvas.height,z=Math.max(1,Math.round(A.a/2)),B=buehne(i,W,H,z);g.setTransform(1,0,0,1,0,0);if(!B){ladeWelt(i);g.fillStyle='#0a0814';g.fillRect(0,0,W,H);g.setTransform(A);return;}
   g.drawImage(B.c,0,0);const p=PULS[i];if(B.h&&p&&t>=0&&!OPT.wenig){g.globalCompositeOperation='lighter';g.globalAlpha=p[1]+(p[2]-p[1])*(.5+.5*Math.sin(t*p[0]))*(i===10||i===6?.8+.2*Math.sin(t*6.7):1);g.drawImage(B.h,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';}

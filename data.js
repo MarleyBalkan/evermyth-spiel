@@ -97,7 +97,7 @@ const SLOT={waffe:{name:'Waffe',main:'atk'},helm:{name:'Helm',main:'hp'},ruestun
 /* Banner, Rollen, Türme, Aufgaben, Kalender */
 const ROLLEN={basis:{name:'Wandererrolle',preis:20},alle:{name:'Legendenrolle',preis:150},glut:{name:'Feuerrolle',preis:120},flut:{name:'Wasserrolle',preis:120},wurzel:{name:'Naturrolle',preis:120},grab:{name:'Schattenrolle',preis:120},licht:{name:'Lichtrolle',preis:120}};
 const WUNSCH_MAX=3;
-const TURM={alle:{name:'Turm der Ewigkeit',scene:10},glut:{name:'Turm der Flammen',scene:4},flut:{name:'Turm der Tiefe',scene:1},wurzel:{name:'Turm der Wurzeln',scene:2},grab:{name:'Turm der Toten',scene:6},licht:{name:'Turm der Sterne',scene:8}};
+const TURM={alle:{name:'Turm der Ewigkeit',scene:10},glut:{name:'Turm der Flammen',scene:4},flut:{name:'Turm der Tiefe',scene:1},wurzel:{name:'Turm der Wurzeln',scene:2},grab:{name:'Turm der Toten',scene:6},licht:{name:'Turm der Sterne',scene:8},pruef:{name:'Turm der Prüfung',scene:13}};
 const TURMVOLK={glut:[['schleim','glutmaus','fuchs','laterne'],['magmakoloss','onifuerst']],flut:[['hauer','qualle','yeti','eiswolf'],['leviathan','frostkoloss']],wurzel:[['eber','goblin','kaefer','schnapper'],['orkherr','faulmutter']],grab:[['mumie','schaedel','spinne','kgolem'],['totenrichter','kristalldrache']],licht:[['skorpi','lichtauge','rahmen','kfalter'],['skorpionkoenig','sternfall']]};
 /* Freischaltungen (29.12.2026): st = Stufe, die geschafft sein muss, n = Name, d = ein Satz, was es ist, bild = eigenes Zeichen, r = kleines Geschenk zum Ausprobieren. Wohin „Ansehen“ führt, steht in A.zeig (ui.js).
    Hier steht nur, was es im Spiel schon gibt */
@@ -119,6 +119,8 @@ const FREIAB={
   titan:{st:40,n:'Splittertitan',d:'Er fällt nie. Mach so viel Schaden wie möglich, jeder neue Rang gibt Kristalle.',bild:'titan',r:{schluessel:1}},
   tore:{st:45,n:'Fraktionstore',d:'Fünf Tore im Portal. Aus jedem kommen nur Helden einer Fraktion.',bild:'tore',r:{fraktion:1}},
   ftuerme:{st:50,n:'Fraktionstürme',d:'Fünf Türme, in jeden darf nur eine Fraktion. Dort gibt es Splitter für 5-Sterne-Helden.',bild:'ftuerme',r:{fraktion:1}},
+  event:{st:60,n:'Wochen-Event',d:'Jede Woche ein anderes Ziel, von Montag bis Sonntag. Du findest es bei den Aufgaben.',bild:'event',r:{rolle:1}},
+  pruefung:{st:80,n:'Turm der Prüfung',d:'100 Etagen, jeden Monat neu. Jeder zehnte Boss hat eine eigene Regel.',bild:'pruefung',r:{essH:1}},
   herz:{st:100,n:'Herz von Evermyth',d:'Deine zehn Siegel öffnen das Tor. Dahinter wartet der Endboss mit drei Phasen.',bild:'herz',r:{rolle:1}},
 };
 /* Zyklen: Ab Stufe 101 kommen die zehn Welten in dunklen Farben wieder. Name je Zyklus und Farbton: m = Farbe, die über die Welt gelegt wird, s = Licht in den Schatten */
@@ -147,6 +149,15 @@ const SIEGEL=['Siegel der Hauer','Siegel der Flut','Siegel der Sporen','Siegel d
 const TAGWERK=[{t:'Gewinne 10 Kämpfe',k:'win',z:10,g:'kampf'},{t:'Öffne die Idle-Truhe',k:'truhe',z:1,g:'kampf'},{t:'Beschwöre 1 Held',k:'pull',z:1,g:'portal'},{t:'Gewinne 2 Dungeons',k:'dungeon',z:2,g:'dungeon',ab:'mine'},{t:'Level 3-mal auf',k:'lvl',z:3,g:'helden'},{t:'Kämpfe 1-mal im Turm',k:'turmk',z:1,g:'dungeon',u:'turm',ab:'turm'},{t:'Greife den Splittertitan an',k:'titan',z:1,g:'dungeon',u:'titan',ab:'titan'}];
 const TAGLOHN={20:{goldH:1},40:{essH:1},60:{brolle:2},80:{schluessel:1},100:{kristall:100}};
 const WOCHENWERK=[{t:'Gewinne 100 Kämpfe',k:'win',z:100,g:'kampf',r:{brolle:3}},{t:'Beschwöre 15 Helden',k:'pull',z:15,g:'portal',r:{kristall:100}},{t:'Gewinne 15 Dungeons',k:'dungeon',z:15,g:'dungeon',r:{rolle:1}},{t:'Erreiche an 5 Tagen 100 Punkte',k:'tage',z:5,g:'kampf',r:{rolle:1}}];
+/* Wochen-Event ab Stufe 60, Montag bis Sonntag, fester Wechsel in dieser Reihenfolge. k = Zähler in S.n, z = Ziele, r = Belohnung je Ziel, bild = Reihe in bild/events.webp */
+const EVL=[{kristall:40},{rolle:1},{kristall:60},{rolle:1,waehl:[{k:'splitter',n:6}]}];
+const EVENTS=[
+  {k:'lruf',n:'Woche der Beschwörung',d:'Beschwöre Helden mit Legendenrollen.',w:'Legendenrufe',g:'portal',z:[10,25,50,80],r:[{rolle:2},{rolle:2,waehl:[{k:'splitter',n:5}]},{rolle:2,waehl:[{k:'splitter',n:5}]},{rolle:2,waehl:[{k:'splitter',n:10}]}]},
+  {k:'fus',n:'Woche der Fusion',d:'Fusioniere Helden oder Ausrüstung.',w:'Fusionen',g:'helden',z:[3,8,15,25],r:EVL},
+  {k:'turm',n:'Woche der Türme',d:'Erklimme Etagen in einem der Türme.',w:'Etagen',g:'turm',z:[5,15,30,50],r:EVL},
+  {k:'titan',n:'Woche des Titanen',d:'Fordere den Splittertitan heraus.',w:'Kämpfe',g:'titan',z:[3,7,12,18],r:EVL}];
+// Turm der Prüfung: die Regel jeder zehnten Etage (KRAFT). Im schweren Modus kommt die nächste dazu
+const PRUEFREGEL=['wut','dornen','schrei','panzer','sporen','heil','ruf','raub','beben','herzschlag'];
 const WOCHENLOHN={rolle:2,kristall:100};
 const KALENDER=Array.from({length:28},(_,i)=>({...[{goldH:2},{kristall:50},{brolle:3},{schluessel:2},{kristall:50},{brolle:3},{rolle:2,kristall:100}][i%7],...(i===27?{waehl:[{k:'splitter',n:20}]}:{})})); // vier Wochen, danach von vorn
 const SETS={
