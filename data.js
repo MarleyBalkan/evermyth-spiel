@@ -183,7 +183,7 @@ const RELIKT={
   r18:{n:'Blitzklinge',r:1,d:'Kritische Treffer machen 40 % mehr Schaden.',p:{cd:.4}},
   r19:{n:'Silberschale',r:1,d:'Jede Heilung ist 35 % stärker.',p:{healp:.35}},
   r20:{n:'Goldener Skarabäus',r:2,d:'Fällt dein ganzes Team, steht es einmal mit 40 % Leben wieder auf.'},
-  r21:{n:'Beutel des Hehlers',r:1,d:'Händler verlangen kein Gold mehr. Am Ende gibt es 3 Wächterkerne dazu.'},
+  r21:{n:'Beutel des Hehlers',r:1,d:'Händler schenken dir Tränke und Relikte. Am Ende gibt es 3 Wächterkerne dazu.'},
   r22:{n:'Verfluchter Würfel',r:2,d:'35 % mehr Schaden, aber 15 % weniger Leben.',m:{atk:.35,hp:-.15}},
   r23:{n:'Mondzepter',r:1,d:'Alle Helden haben 18 % mehr Leben.',m:{hp:.18}},
 };

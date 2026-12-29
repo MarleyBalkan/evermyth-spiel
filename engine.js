@@ -44,7 +44,7 @@ function newState(){
   return{v:1,saved:now(),gold:300,essenz:40,kristall:600,schluessel:4,keyT:now(),stage:1,farm:0,auto:true,speed:2,ton:true,volM:.65,volS:.8,fps:60,wenig:false,
     heroes:{},team:[null,null,null,null,null],index:{},lohn:{},nextHero:1,jagd:null,platz:PLATZ0,tut:0,
     items:[],nextItem:1,iidx:{},beutel:BAG0,autoV:-1,pity:0,frei:{basis:0,alle:0},chestT:now(),chestI:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
-    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,offen:{},herz:0,sgl:0,rahmen:null,ev:{w:'',ok:[]},pruef:{m:'',l:1},wae:wNeu(),lab:labNeu(),perlen:0,splitter:{glut:0,flut:0,wurzel:0,grab:0,licht:0},waehl:[],turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
+    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,offen:{},herz:0,sgl:0,rahmen:null,ev:{w:'',ok:[]},pruef:{m:'',l:1},wae:wNeu(),lab:labNeu(),profil:PROFIL0(),lern:{},perlen:0,splitter:{glut:0,flut:0,wurzel:0,grab:0,licht:0},waehl:[],turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
     tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
     n:{lruf:0,fus:0,truhe:0,lvl:0,auf:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
 }
@@ -416,7 +416,8 @@ function teamUnits(s){const b=teamBonus(s).s,U=s.team.map((uid,slot)=>{if(!uid)r
 /* ---------- Labyrinth der Schatten (S.lab): w = Woche, n = verbrauchte Läufe, best = weitester Raum, sieg = bezwungene Läufe, lauf = laufender Lauf:
    n = Stufe beim Start, karte[Raum 1 bis 12][Bahn 0 bis 2] = {a:Art, g:Welt, i:Kampf} oder null, r/p = letzter Raum und Bahn, weg = Bahnen bisher, team, leih = geliehene Helden, hp = Leben je Platz von 0 bis 1,
    rel = Relikte, raum = betretener Kampf (beginnt nach einer Pause von vorn), wahl = offene Auswahl {t:'relikt'|'haendler'|'leih'}, kern/teil = Beute bisher, t = Kampfzeit, wieder = Skarabäus verbraucht ---------- */
-const LAB={laeufe:2,raeume:12,zeit:45,boss:60},LABKERN={kampf:1,stark:3,boss:10},LABKAMPF=['kampf','stark','boss'],labNeu=()=>({w:'',n:0,best:0,sieg:0,lauf:null});
+const LAB={laeufe:2,raeume:12,zeit:45,boss:60},LABKERN={kampf:1,stark:3,boss:10},LABKAMPF=['kampf','stark','boss'],LABMZ={kampf:10,stark:18,boss:0},LABWARE={2:120,3:350,4:800}, // Schattenmünzen je Sieg, Kristallpreise der Ausrüstung
+  labNeu=()=>({w:'',n:0,best:0,sieg:0,lauf:null});
 const labFrei=s=>LAB.laeufe-(s.lab.w===wochKey()?s.lab.n:0);
 function labKarte(){const K=[],kampf=()=>({a:'kampf',g:Math.floor(Math.random()*10),i:[1,2,3,5,6,7,8][Math.floor(Math.random()*7)]}),art=a=>a==='kampf'?kampf():a==='stark'?{a,g:Math.floor(Math.random()*10),i:4}:{a};let leih=0,vor=[];
   for(let r=1;r<LAB.raeume;r++){const leer=Math.random()<.22?Math.floor(Math.random()*3):-1,Z=[0,1,2].filter(p=>p!==leer),X=[],mag=['quelle','haendler','leih'].filter(a=>!vor.includes(a)&&!(a==='leih'&&leih>1));
@@ -425,19 +426,20 @@ function labKarte(){const K=[],kampf=()=>({a:'kampf',g:Math.floor(Math.random()*
   K.push([null,{a:'boss',g:Math.floor(Math.random()*10),i:9,kr:[pick(['fluch','beben','sporen','raub','stich'])]},null]);return K;}
 // Von einer Bahn geht es geradeaus oder eine Bahn zur Seite. Ist dort nichts, dann zum nächsten Raum
 function labWege(L,r=L.r,p=L.p){const Z=L.karte[r];if(!Z)return[];const da=[0,1,2].filter(i=>Z[i]);if(!r)return da;const n=da.filter(i=>Math.abs(i-p)<2);return n.length?n:da;}
-function labStart(s){if(!offen(s,'labyrinth')||s.lab.lauf||labFrei(s)<1||!s.team.some(Boolean))return false;const l=s.lab;if(l.w!==wochKey()){l.w=wochKey();l.n=0;}l.n++;l.lauf={n:Math.round(s.stage-1-Math.max(0,80-s.stage)*.4),karte:labKarte(),r:0,p:1,weg:[],team:[...s.team],leih:{},hp:s.team.map(u=>u?1:0),rel:[],raum:null,wahl:null,kern:0,teil:0,t:0,wieder:0};return true;}
-const labHat=(L,id)=>L.rel.includes(id),labPreis=(s,L,h)=>labHat(L,'r21')?0:konkret(s,{goldH:h}).gold;
+function labStart(s){if(!offen(s,'labyrinth')||s.lab.lauf||labFrei(s)<1||!s.team.some(Boolean))return false;const l=s.lab;if(l.w!==wochKey()){l.w=wochKey();l.n=0;}l.n++;l.lauf={n:Math.round(s.stage-1-Math.max(0,80-s.stage)*.4),karte:labKarte(),r:0,p:1,weg:[],team:[...s.team],leih:{},hp:s.team.map(u=>u?1:0),rel:[],raum:null,wahl:null,kern:0,mz:0,teil:0,t:0,wieder:0};return true;}
+const labHat=(L,id)=>L.rel.includes(id),labPreis=(L,x)=>labHat(L,'r21')?0:x==='heil'?12:RELIKT[x].r>1?32:20;
 // Drei Relikte zur Wahl, nie eines doppelt. Nach starken Kämpfen sind es seltenere
 function labRelikte(L,stark){const A=Object.keys(RELIKT).filter(i=>!labHat(L,i)),W=[];while(W.length<3&&A.length){const q=A.filter(i=>RELIKT[i].r===2),t=(stark||Math.random()<.22)&&q.length?q:A.filter(i=>RELIKT[i].r===1).length?A.filter(i=>RELIKT[i].r===1):A,x=pick(t);A.splice(A.indexOf(x),1);W.push(x);}return W;}
 // Wer für den Leihhelden Platz macht: zuerst ein leerer Platz oder ein Gefallener, sonst der am stärksten Verletzte
 const labPlatz=L=>L.hp.reduce((m,x,i)=>x<L.hp[m]?i:m,0);
 function labGeh(s,p){const L=s.lab.lauf;if(!L||L.raum||L.wahl||!labWege(L).includes(p))return null;const Z=L.karte[L.r][p];L.r++;L.p=p;L.weg.push(p);if(LABKAMPF.includes(Z.a)){L.raum=Z;return Z.a;}
   if(Z.a==='quelle')L.hp=L.hp.map((q,i)=>!L.team[i]?0:q>0?Math.min(1,q+.45):.3);
-  if(Z.a==='haendler')L.wahl={t:'haendler',ids:labRelikte(L).slice(0,2)};
+  if(Z.a==='haendler')L.wahl={t:'haendler',ids:labRelikte(L).slice(0,2),ware:[0,1].map(()=>makeItem(s,{min:2,luck:.6}))};
   if(Z.a==='leih'){const da=new Set(L.team.filter(Boolean).map(hid)),W=[];for(const r of[3,2,2]){const A=Object.keys(HERO).filter(i=>HERO[i].r===r&&!da.has(i)&&!W.includes(i));W.push(pick(A));}L.wahl={t:'leih',ids:W};}return Z.a;}
 function labNimm(s,x){const L=s.lab.lauf,W=L?.wahl;if(!W)return false;if(x==='weiter'&&W.t!=='relikt'){L.wahl=null;return true;}
   if(W.t==='relikt'){if(!W.ids.includes(x))return false;L.rel.push(x);L.wahl=null;return true;}
-  if(W.t==='haendler'){const heil=x==='heil',g=labPreis(s,L,heil?.5:1);if(s.gold<g||W[x]||!heil&&!W.ids.includes(x))return false;s.gold-=g;W[x]=1;if(heil)L.hp=L.hp.map(q=>q>0?Math.min(1,q+.35):q);else L.rel.push(x);return true;}
+  if(W.t==='haendler'){if(x[0]==='w'){const n=+x[1],i=W.ware?.[n];if(!i||W[x]||s.kristall<LABWARE[i.r]||i.r<3&&beutelZahl(s)>=s.beutel)return false;s.kristall-=LABWARE[i.r];W[x]=1;const av=s.autoV;s.autoV=-1;addItem(s,i);s.autoV=av;return true;}
+    const heil=x==='heil';if(!heil&&!W.ids.includes(x)||W[x])return false;const g=labPreis(L,x);if((L.mz||0)<g)return false;L.mz=(L.mz||0)-g;W[x]=1;if(heil)L.hp=L.hp.map(q=>q>0?Math.min(1,q+.35):q);else L.rel.push(x);return true;}
   if(W.t==='leih'){if(!W.ids.includes(x))return false;const i=labPlatz(L),da=L.team.filter(u=>u&&s.heroes[u]),lv=Math.max(1,...da.map(u=>s.heroes[u].lv)),aw=Math.min(5,Math.round(da.reduce((a,u)=>a+(s.heroes[u].aw||0),0)/(da.length||1))),u=x+'~L'+L.r;L.leih[u]={...newHero(x),lv,aw};L.team[i]=u;L.hp[i]=1;L.wahl=null;return true;}return false;}
 // Leihhelden tragen nichts, darum bekommen sie so viel dazu, wie die Ausrüstung den eigenen Helden im Schnitt gibt
 function labTeam(s){const L=s.lab.lauf,T=L.team.map(u=>u&&(s.heroes[u]||L.leih[u])?u:null),s2={...s,team:T,heroes:{...s.heroes,...L.leih}},U=teamUnits(s2),E=T.filter(u=>u&&s.heroes[u]);if(E.length&&T.some(u=>L.leih[u])){const q={hp:0,atk:0,def:0};for(const u of E){const a=heroStats(s2,u),b=heroStats(s2,u,{gear:[]});for(const k in q)q[k]+=a[k]/b[k]/E.length;}for(const x of U)if(L.leih[x.uid])for(const k in q)x[k]*=q[k];}
@@ -449,16 +451,36 @@ function labBattle(s){const L=s.lab.lauf,B=new Battle(labTeam(s),labFoes(L),{lim
 // Nach dem Kampf: 'weiter' (Relikt wählen), 'sieg', 'wieder' (Skarabäus) oder 'aus'
 function labNach(s,B){const L=s.lab.lauf,a=L.raum.a;L.t+=B.t;if(B.over!=='win'){if(labHat(L,'r20')&&!L.wieder){L.wieder=1;L.hp=L.hp.map((q,i)=>L.team[i]?.4:0);return'wieder';}return'aus';}
   for(const u of B.u)if(!u.side)L.hp[u.slot]=u.dead?0:Math.max(.01,u.cur/u.max);const n=L.rel.reduce((a,i)=>a+(RELIKT[i].nach||0),0);if(n)L.hp=L.hp.map(q=>q>0?Math.min(1,q+n):q);
-  L.kern+=LABKERN[a];if(a==='stark'&&Math.random()<.25)L.teil++;L.raum=null;if(a==='boss'){L.teil++;return'sieg';}L.wahl={t:'relikt',ids:labRelikte(L,a==='stark')};if(!L.wahl.ids.length)L.wahl=null;return'weiter';}
+  L.kern+=LABKERN[a];L.mz=(L.mz||0)+LABMZ[a];if(a==='stark'&&Math.random()<.25)L.teil++;L.raum=null;if(a==='boss'){L.teil++;return'sieg';}L.wahl={t:'relikt',ids:labRelikte(L,a==='stark')};if(!L.wahl.ids.length)L.wahl=null;return'weiter';}
 // Ende des Laufs, egal wie: Die Beute gehört immer dem Spieler
 function labSchluss(s,sieg){const L=s.lab.lauf,raum=L.raum?L.r-1:L.r,r={kern:L.kern+(sieg&&labHat(L,'r21')?3:0),items:[]};if(sieg){r.waehl=[{k:'splitter',n:4}];s.lab.sieg++;}s.lab.best=Math.max(s.lab.best,raum);s.lab.lauf=null;give(s,r);for(let i=0;i<L.teil;i++){const x=makeItem(s,{min:2,luck:.6});r.items.push(x);addItem(s,x);}return{...r,raum,rel:L.rel,t:L.t};}
 
 /* ---------- Automatik-Helfer ---------- */
 // Höchstens ein Secret-Teil je Held: Es wird mit jedem Secret-Teil und ohne eins durchgerechnet, das Stärkste gewinnt
-function besteTeile(s,id){const frei=s.items.filter(i=>!i.on||i.on===id),alt=gearOf(s,id),kraft=G=>heroStats(s,id,{gear:G}).power;let best=alt,bv=kraft(alt)+1e-6;
+// Gesucht wird die höchste Stärke im Ganzen, also samt Set-Boni: Startpunkte sind die einzeln besten Teile und jedes mögliche Set-Paar (auch zwei Paare oder 4 gleiche), die besten werden Platz für Platz nachgebessert
+function besteTeile(s,id){const P=Object.keys(SLOT),frei=s.items.filter(i=>!i.on||i.on===id),alt=gearOf(s,id),kraft=G=>heroStats(s,id,{gear:G}).power;let best=alt,bv=kraft(alt);
   const S0=[null];for(const i of frei)if(i.sec&&!S0.some(x=>x&&x.sec===i.sec))S0.push(i);
-  for(const x of S0){let G=alt.filter(i=>!i.sec&&(!x||i.slot!==x.slot));if(x)G.push(x);for(let z=0;z<2;z++)for(const slot in SLOT){if(x&&x.slot===slot)continue;const R=G.filter(i=>i.slot!==slot);let b=G.find(i=>i.slot===slot)||null,v=b?kraft(G):-1;for(const i of frei)if(i.slot===slot&&!i.sec&&i!==b){const w=kraft([...R,i]);if(w>v){v=w;b=i;}}G=b?[...R,b]:R;}
-    const v=kraft(G);if(v>bv){bv=v;best=G;}}return best;}
+  // je Platz das beste Teil allein (E) und das beste je Set (M)
+  const E={},M={};for(const p of P){M[p]={};for(const i of frei)if(i.slot===p&&!i.sec){const v=kraft([i]);if(!E[p]||v>E[p].v)E[p]={i,v};const q=M[p][i.set];if(!q||v>q.v)M[p][i.set]={i,v};}}
+  for(const x of S0){const Q=P.filter(p=>!x||p!==x.slot),K=[],nimm=w=>{const G=Q.map(p=>(w[p]||E[p])?.i).filter(Boolean);if(x)G.push(x);K.push({G,v:kraft(G)});};nimm({});K.push({G:x?[...alt.filter(i=>!i.sec&&i.slot!==x.slot),x]:alt.filter(i=>!i.sec),v:0});
+    const paare=(L,w)=>{for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++)for(const k in M[L[a]])if(M[L[b]][k]){const z={...w,[L[a]]:M[L[a]][k],[L[b]]:M[L[b]][k]};nimm(z);if(!w)paare(L.filter((_,i)=>i>a&&i!==b),z);}};paare(Q,null);
+    K.sort((a,b)=>b.v-a.v);for(const k of [...K.slice(0,5),K[K.length-1]]){let G=k.G,v=kraft(G),neu=true;for(let z=0;z<4&&neu;z++){neu=false;for(const p of Q){const R=G.filter(i=>i.slot!==p);for(const i of frei)if(i.slot===p&&!i.sec&&!G.includes(i)){const w=kraft([...R,i]);if(w>v+1e-6){v=w;G=[...R,i];neu=true;}}}}if(v>bv+1e-6){bv=v;best=G;}}}
+  return best;}
+/* Bestes Team: höchste Teamstärke samt Fraktionsbonus. Ein Tank und ein Heiler zählen mit, weil ein Team ohne sie früher fällt. Vorn (Platz 0 und 1) stehen Tanks und Kämpfer, hinten (2 bis 4) Schützen und Heiler.
+   teamWert(s,team) ist die Zahl, nach der verglichen wird */
+const VORN=['tank','kaempfer'],rolleVon=u=>HERO[hid(u)].role;
+function teamWert(s,team,kr){const T=team.filter(Boolean),b=teamBonus({team:T,heroes:s.heroes}).s,f=kr||((u,b)=>heroStats(s,u,{bonus:b}).power);let v=0,h=0,t=0,n=0;for(const u of T){v+=f(u,b);const r=rolleVon(u);if(r==='heiler')h=1;if(r==='tank')t=1;if(VORN.includes(r))n++;}return T.length<4?v:v*(h?1:.88)*(t?1:.93)*(n>1?1:.95)*(n>3?.95:1);}
+function aufstellen(s,T){const rang=u=>rolleVon(u)==='tank'?0:rolleVon(u)==='kaempfer'?1:rolleVon(u)==='schuetze'?2:3,L=[...T].sort((a,b)=>rang(a)-rang(b)||heroStats(s,b).hp-heroStats(s,a).hp),v=L.splice(0,Math.min(2,L.length)),h=L.findIndex(u=>rolleVon(u)==='heiler');if(h>=0&&L.length===3)L.splice(1,0,L.splice(h,1)[0]);return[v[0]||null,v[1]||null,L[0]||null,L[1]||null,L[2]||null];}
+let teamMerk={k:'',t:null};
+function besteAufstellung(s){const Q={};for(const u in s.heroes){const p=heroStats(s,u).power,i=hid(u);if(!Q[i]||p>Q[i].p)Q[i]={u,p};}const L=Object.values(Q).sort((a,b)=>b.p-a.p),key=L.map(x=>x.u+x.p+'.'+(s.heroes[x.u].aw||0)).join();if(teamMerk.k===key)return[...teamMerk.t];
+  const Z={},kr=(u,b)=>{const k=u+'|'+(b.atk||0)+'|'+(b.hp||0);return Z[k]??=heroStats(s,u,{bonus:b}).power;},top=(n,f)=>L.filter(f||(()=>1)).slice(0,n).map(x=>x.u),rol=['tank','kaempfer','schuetze','heiler'].flatMap(r=>top(2,x=>rolleVon(x.u)===r));let best=[],bv=-1;
+  const suche=A=>{const C=[...new Set(A)],n=Math.min(5,C.length),W=[];(function r(i){if(W.length===n){const v=teamWert(s,W,kr);if(v>bv){bv=v;best=[...W];}return;}for(let q=i;q<=C.length-(n-W.length);q++){W.push(C[q]);r(q+1);W.pop();}})(0);};
+  suche([...top(8),...rol]);for(const f of FRAKT)suche([...top(5,x=>HERO[hid(x.u)].f===f),...top(3),...rol.filter(u=>['heiler','tank'].includes(rolleVon(u)))]);
+  teamMerk={k:key,t:aufstellen(s,best)};return[...teamMerk.t];}
+/* Profil: Das Level entsteht aus allem, was man je geschafft hat, darum haben alte Spielstände sofort das richtige */
+const PROFIL0=()=>({name:'',bild:''}),NAME_MAX=14,nameRein=x=>String(x||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,NAME_MAX);
+const profXp=s=>(s.stage-1)*30+s.n.win+s.n.pull*5+s.n.dungeon*8+s.n.turm*10+Object.keys(s.index).length*25;
+function profLevel(s){let x=profXp(s),l=1,b=60;while(x>=b){x-=b;l++;b+=15;}return{l,x,b};}
 function autoEquip(s,id){const alt=gearOf(s,id),neu=besteTeile(s,id);let c=0;for(const i of alt)if(!neu.includes(i))i.on=null;for(const i of neu)if(i.on!==id){i.on=id;c++;s.n.equip++;}return c;}
 function levelUp(s,id){const h=s.heroes[id],g=costGold(h.lv),e=costEss(h.lv);if(h.lv>=lvCap(h)||gesperrt(h)||s.gold<g||s.essenz<e)return false;s.gold-=g;s.essenz-=e;h.ess=(h.ess||0)+e;h.lv++;s.n.lvl++;return true;}
 if(typeof module!=='undefined')module.exports={};
