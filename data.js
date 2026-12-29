@@ -150,15 +150,24 @@ const TAGWERK=[{t:'Gewinne 10 Kämpfe',k:'win',z:10,g:'kampf'},{t:'Öffne die Id
 const TAGLOHN={20:{goldH:1},40:{essH:1},60:{brolle:2},80:{schluessel:1},100:{kristall:100}};
 const WOCHENWERK=[{t:'Gewinne 100 Kämpfe',k:'win',z:100,g:'kampf',r:{brolle:3}},{t:'Beschwöre 15 Helden',k:'pull',z:15,g:'portal',r:{kristall:100}},{t:'Gewinne 15 Dungeons',k:'dungeon',z:15,g:'dungeon',r:{rolle:1}},{t:'Erreiche an 5 Tagen 100 Punkte',k:'tage',z:5,g:'kampf',r:{rolle:1}}];
 /* Wochen-Event ab Stufe 60, Montag bis Sonntag, fester Wechsel in dieser Reihenfolge. k = Zähler in S.n, z = Ziele, r = Belohnung je Ziel, bild = Reihe in bild/events.webp */
-const EVL=[{kristall:40},{rolle:1},{kristall:60},{rolle:1,waehl:[{k:'splitter',n:6}]}];
+const EVL=[{kristall:40},{rolle:1},{kristall:60},{rolle:1,waehl:[{k:'splitter',n:6}],kokon:1}];
 const EVENTS=[
-  {k:'lruf',n:'Woche der Beschwörung',d:'Beschwöre Helden mit Legendenrollen.',w:'Legendenrufe',g:'portal',z:[10,25,50,80],r:[{rolle:2},{rolle:2,waehl:[{k:'splitter',n:5}]},{rolle:2,waehl:[{k:'splitter',n:5}]},{rolle:2,waehl:[{k:'splitter',n:10}]}]},
+  {k:'lruf',n:'Woche der Beschwörung',d:'Beschwöre Helden mit Legendenrollen.',w:'Legendenrufe',g:'portal',z:[10,25,50,80],r:[{rolle:2},{rolle:2,waehl:[{k:'splitter',n:5}]},{rolle:2,waehl:[{k:'splitter',n:5}]},{rolle:2,waehl:[{k:'splitter',n:10}],kokon:1}]},
   {k:'fus',n:'Woche der Fusion',d:'Fusioniere Helden oder Ausrüstung.',w:'Fusionen',g:'helden',z:[3,8,15,25],r:EVL},
   {k:'turm',n:'Woche der Türme',d:'Erklimme Etagen in einem der Türme.',w:'Etagen',g:'turm',z:[5,15,30,50],r:EVL},
   {k:'titan',n:'Woche des Titanen',d:'Fordere den Splittertitan heraus.',w:'Kämpfe',g:'titan',z:[3,7,12,18],r:EVL}];
 // Turm der Prüfung: die Regel jeder zehnten Etage (KRAFT). Im schweren Modus kommt die nächste dazu
 const PRUEFREGEL=['wut','dornen','schrei','panzer','sporen','heil','ruf','raub','beben','herzschlag'];
-const WOCHENLOHN={rolle:2,kristall:100};
+const WOCHENLOHN={rolle:2,kristall:100,kokon:1};
+/* Wächter. Ein neuer Wächter braucht nur eine Zeile hier und zwei Figuren aus werkzeuge/figur27.py (w_<Kennung> und w_<Kennung>_z).
+   r = Seltenheit (RAR), a = Aura auf Level 1, k = Name der Fähigkeit, ops = was sie tut: schild und heil in Anteilen des Lebens, energie in Punkten, gift und dmg in Anteilen des Angriffs, rein = Reinigung, c = Farbe, f = Aussehen der Effekte (kein Fraktionsvorteil) */
+const WAECHTER={
+  steinwolf:{name:'Steinwolf',r:1,c:'#5fd8d0',f:'flut',a:{hp:.05,atk:.02,def:.08},k:'Kreis aus Stein',ops:[{op:'schild',v:.15}],t:'Er lag zerbrochen in der Halle, bis jemand seine Stücke wieder zusammentrug.'},
+  moorkroete:{name:'Moorkröte',r:1,c:'#a4e83c',f:'wurzel',a:{hp:.08,atk:.04,def:.02},k:'Sumpfatem',ops:[{op:'gift',v:.45,t:6}],t:'Wo sie sitzt, wächst hundert Jahre lang nichts mehr. Außer Pilzen.'},
+  laternenhirsch:{name:'Laternenhirsch',r:1,c:'#ffd45c',f:'licht',a:{hp:.03,atk:.06,def:.05},k:'Licht im Geweih',ops:[{op:'energie',v:20}],t:'Verirrte folgen seinen Lichtern. Die meisten kommen nach Hause.'},
+  mondfalter:{name:'Mondfalter',r:2,c:'#a8c8ff',f:'flut',a:{hp:.1,atk:.04,def:.06},k:'Silberstaub',ops:[{op:'heil',v:.18},{op:'rein'}],t:'Er schläft bei Tag. Wer nachts seinen Staub atmet, vergisst jeden Schmerz.'},
+  aschenrabe:{name:'Aschenrabe',r:2,c:'#ff8a3a',f:'glut',a:{hp:.03,atk:.11,def:.05},k:'Glutregen',ops:[{op:'dmg',v:2.6}],t:'Er trägt Bruchstücke zur Halle zurück. Niemand weiß, wer ihn schickt.'},
+  sternenwal:{name:'Sternenwal',r:3,c:'#c8b8ff',f:'grab',a:{hp:.1,atk:.1,def:.08},k:'Fall der Sterne',ops:[{op:'dmg',v:2.4},{op:'schild',v:.14}],t:'Er zog durch den Himmel, bevor es Welten gab. Sein Lied hält die Sterne fest.'}};
 const KALENDER=Array.from({length:28},(_,i)=>({...[{goldH:2},{kristall:50},{brolle:3},{schluessel:2},{kristall:50},{brolle:3},{rolle:2,kristall:100}][i%7],...(i===27?{waehl:[{k:'splitter',n:20}]}:{})})); // vier Wochen, danach von vorn
 const SETS={
   raserei:{name:'Raserei',n:2,d:'+15 % Tempo',s:{spd:.15}},
