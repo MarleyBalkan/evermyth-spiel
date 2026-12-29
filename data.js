@@ -120,6 +120,7 @@ const FREIAB={
   tore:{st:45,n:'Fraktionstore',d:'Fünf Tore im Portal. Aus jedem kommen nur Helden einer Fraktion.',bild:'tore',r:{fraktion:1}},
   ftuerme:{st:50,n:'Fraktionstürme',d:'Fünf Türme, in jeden darf nur eine Fraktion. Dort gibt es Splitter für 5-Sterne-Helden.',bild:'ftuerme',r:{fraktion:1}},
   event:{st:60,n:'Wochen-Event',d:'Jede Woche ein anderes Ziel, von Montag bis Sonntag. Du findest es bei den Aufgaben.',bild:'event',r:{rolle:1}},
+  labyrinth:{st:70,n:'Labyrinth der Schatten',d:'Zwölf Räume, zwei Läufe in der Woche. Nach jedem Kampf wählst du ein Relikt für diesen Lauf.',bild:'labyrinth',r:{essH:1}},
   pruefung:{st:80,n:'Turm der Prüfung',d:'100 Etagen, jeden Monat neu. Jeder zehnte Boss hat eine eigene Regel.',bild:'pruefung',r:{essH:1}},
   herz:{st:100,n:'Herz von Evermyth',d:'Deine zehn Siegel öffnen das Tor. Dahinter wartet der Endboss mit drei Phasen.',bild:'herz',r:{rolle:1}},
 };
@@ -158,6 +159,34 @@ const EVENTS=[
   {k:'titan',n:'Woche des Titanen',d:'Fordere den Splittertitan heraus.',w:'Kämpfe',g:'titan',z:[3,7,12,18],r:EVL}];
 // Turm der Prüfung: die Regel jeder zehnten Etage (KRAFT). Im schweren Modus kommt die nächste dazu
 const PRUEFREGEL=['wut','dornen','schrei','panzer','sporen','heil','ruf','raub','beben','herzschlag'];
+/* Relikte im Labyrinth der Schatten: gelten nur für einen Lauf. r 2 = seltener, nach starken Kämpfen sicher. m = mal (+15 % und so weiter), p = dazu, k = Eigenschaft aus dem Kampf,
+   g = Wirkung auf die Gegner, pow = Stärke der Ultis. Bilder r0 bis r23 in bild/symbole.png */
+const RELIKT={
+  r0:{n:'Aschendolch',r:1,d:'Alle Helden machen 15 % mehr Schaden.',m:{atk:.15}},
+  r1:{n:'Runenschild',r:1,d:'Jeder Held beginnt jeden Kampf mit einem Schild von 15 % seines Lebens.',p:{s0:.15}},
+  r2:{n:'Flasche des Blutfürsten',r:2,d:'Angriffe heilen den Helden um 8 % des Schadens.',p:{ls:.08}},
+  r3:{n:'Geflügeltes Stundenglas',r:1,d:'Alle Helden greifen 15 % schneller an.',m:{spd:.15}},
+  r4:{n:'Totenkerze',r:1,d:'40 % mehr Schaden gegen Gegner unter 35 % Leben.',p:{ex:.4}},
+  r5:{n:'Dornenpanzer',r:1,d:'Angreifer bekommen 20 % ihres Schadens zurück.',p:{thorns:.2}},
+  r6:{n:'Kriegshorn',r:2,d:'Jede Ulti macht das ganze Team 5 Sekunden lang 20 % schneller.',k:['haste']},
+  r7:{n:'Maske der Klage',r:1,d:'Alle Gegner haben 12 % weniger Angriff.',g:{atk:-.12}},
+  r8:{n:'Schlangengift',r:1,d:'Jeder vierte Treffer vergiftet den Gegner.',p:{gi:.25}},
+  r9:{n:'Totem der Eule',r:1,d:'12 % mehr Chance auf kritische Treffer.',p:{crit:.12}},
+  r10:{n:'Kranz der Wildnis',r:1,d:'Nach jedem gewonnenen Kampf heilen alle stehenden Helden 10 % ihres Lebens.',nach:.1},
+  r11:{n:'Feder des Chronisten',r:1,d:'Alle Helden sammeln 25 % schneller Energie.',p:{enp:.25}},
+  r12:{n:'Herz aus Frost',r:1,d:'Jeder vierte Treffer verlangsamt den Gegner.',p:{fr:.25}},
+  r13:{n:'Seelenkette',r:2,d:'Jeder Angriff springt mit halbem Schaden auf einen zweiten Gegner.',k:['chain']},
+  r14:{n:'Buch des Sehers',r:2,d:'Alle Ultis wirken 25 % stärker.',pow:1.25},
+  r15:{n:'Sternenlaterne',r:1,d:'Jeder Held beginnt jeden Kampf mit 40 Energie mehr.',p:{en0:40}},
+  r16:{n:'Knochentrommel',r:2,d:'Wer weniger als halbes Leben hat, macht 40 % mehr Schaden.',k:['rage']},
+  r17:{n:'Drachenschuppe',r:2,d:'Alle Helden bekommen 10 % weniger Schaden.',p:{dr:.1}},
+  r18:{n:'Blitzklinge',r:1,d:'Kritische Treffer machen 40 % mehr Schaden.',p:{cd:.4}},
+  r19:{n:'Silberschale',r:1,d:'Jede Heilung ist 35 % stärker.',p:{healp:.35}},
+  r20:{n:'Goldener Skarabäus',r:2,d:'Fällt dein ganzes Team, steht es einmal mit 40 % Leben wieder auf.'},
+  r21:{n:'Beutel des Hehlers',r:1,d:'Händler verlangen kein Gold mehr. Am Ende gibt es 3 Wächterkerne dazu.'},
+  r22:{n:'Verfluchter Würfel',r:2,d:'35 % mehr Schaden, aber 15 % weniger Leben.',m:{atk:.35,hp:-.15}},
+  r23:{n:'Mondzepter',r:1,d:'Alle Helden haben 18 % mehr Leben.',m:{hp:.18}},
+};
 const WOCHENLOHN={rolle:2,kristall:100,kokon:1};
 /* Wächter. Ein neuer Wächter braucht nur eine Zeile hier und zwei Figuren aus werkzeuge/figur27.py (w_<Kennung> und w_<Kennung>_z).
    r = Seltenheit (RAR), a = Aura auf Level 1, k = Name der Fähigkeit, ops = was sie tut: schild und heil in Anteilen des Lebens, energie in Punkten, gift und dmg in Anteilen des Angriffs, rein = Reinigung, c = Farbe, f = Aussehen der Effekte (kein Fraktionsvorteil) */

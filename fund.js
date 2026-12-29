@@ -51,7 +51,7 @@ const Fund=(()=>{
   const ALTAR={mond:.728,orakel:.757,mantel:.787,spiegel:.725};
   return{play,get an(){return an;},ende:schluss};})();
 
-/* Halle der Wächter: Ein Kokon liegt auf dem Steinaltar (fx/altar.webp), pulsiert, bekommt Risse und bricht auf. Der erste Riss ist immer blau, der zweite verrät die Seltenheit in ihrer Farbe.
+/* Halle der Wächter: Ein Kokon liegt auf dem Steinaltar (fx/orte27.webp), pulsiert, bekommt Risse und bricht auf. Der erste Riss ist immer blau, der zweite verrät die Seltenheit in ihrer Farbe.
    Dann steht der Wächter als Umriss da, danach in Farbe. Vor einem Legendären wird es dunkel und still. weckt: statt des Kokons zerspringt die fertige Statue des Steinwolfs.
    Antippen = weiter, der Knopf „Überspringen“ beendet alles. L = Ergebnisse aus wZiehen. Kokons und Statue liegen auf fx/wesen.png (WB in ritual.js), gebaut von werkzeuge/kokon27.py */
 const Brut=(()=>{
@@ -61,9 +61,9 @@ const Brut=(()=>{
   const weich=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x)),fl=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')];};
   async function play(L,o={},fertig){if(an||!L.length)return;an=true;fert=fertig;const mein=cv=document.createElement('canvas');cv.id='fund';cv.setAttribute('role','img');cv.setAttribute('aria-label',o.weckt?'Der Steinwolf erwacht':'Ein Kokon bricht auf');
     const ziel=document.querySelector('#handy')||document.body;ziel.append(cv);kn=document.createElement('button');kn.className='btn sm grau';kn.id='brutweg';kn.textContent='Überspringen';kn.onclick=e=>{e.stopPropagation();schluss();};ziel.append(kn);
-    const figs=L.map(q=>'w_'+q.id+(q.plus>=3?'_z':''));need(figs);let ort;try{ort=await window.bild('fx/altar.webp');for(let i=0;i<80&&!(WB.kokon&&figs.every(f=>SHEET[bildId(f)]?.im));i++)await new Promise(r=>setTimeout(r,50));}catch(e){return schluss();}if(mein!==cv)return;
+    const figs=L.map(q=>'w_'+q.id+(q.plus>=3?'_z':''));need(figs);let ort;try{ort=await window.bild('fx/orte27.webp');for(let i=0;i<80&&!(WB.kokon&&figs.every(f=>SHEET[bildId(f)]?.im));i++)await new Promise(r=>setTimeout(r,50));}catch(e){return schluss();}if(mein!==cv)return;
     const r=cv.getBoundingClientRect(),H=Math.round(W*r.height/r.width),K=Math.max(1,Math.round(r.width*Math.min(3,window.devicePixelRatio||1)/W));cv.width=W*K;cv.height=H*K;const g=cv.getContext('2d');
-    const m=Math.max(1,H/ort.height),oh=ort.height*m,oy=Math.round(Math.max(H-oh,Math.min(0,H*.7-oh*ALT))),B=Math.round(oy+oh*ALT)+5,X=W/2,[OC,ox]=fl(W,H+16);ox.imageSmoothingEnabled=false;ox.drawImage(ort,Math.round((W-ort.width*m)/2),oy,Math.round(ort.width*m),Math.round(oh));ox.drawImage(OC,0,H-1,W,1,0,H,W,16);
+    const m=Math.max(1,H/ort.height),oh=ort.height*m,oy=Math.round(Math.max(H-oh,Math.min(0,H*.7-oh*ALT))),B=Math.round(oy+oh*ALT)+5,X=W/2,[OC,ox]=fl(W,H+16);ox.imageSmoothingEnabled=false;ox.drawImage(ort,0,0,240,ort.height,Math.round((W-240*m)/2),oy,Math.round(240*m),Math.round(oh));ox.drawImage(OC,0,H-1,W,1,0,H,W,16);
     const ton=(q,v=.7)=>window.Klang?Klang.play(q,{v}):0,wenig=OPT.wenig,[T1,t1]=fl(W,H);let nr=-1,t=0,last=0,P=[],ruck=0,kl={},ZT=null,q=null;
     const einmal=(k,f)=>{if(!kl[k]){kl[k]=1;f();}},stoff=n=>WB[n]?.im,funke=(x,y,n,v,F,auf=40,ge=150)=>{if(wenig)n=Math.ceil(n*.4);for(let i=0;i<n;i++){const w=Math.random()*6.28,s=v*(.25+Math.random());P.push({x,y,vx:Math.cos(w)*s,vy:Math.sin(w)*s-auf,g:ge,l:.4+Math.random()*.9,t:0,c:F[i%F.length],s:Math.random()<.4?3:2});}};
     // Stücke eines Bildes: 8 x 8 Pixel große Brocken, sie fliegen beim Aufbrechen weg
