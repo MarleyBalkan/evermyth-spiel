@@ -28,7 +28,7 @@ const HERO={
   abyssos:{name:'Abyssos',title:'Krakenorakel',f:'flut',role:'schuetze',r:3,skill:'Stille der Tiefe',desc:'140 % Schaden an allen, friert sie 1,8 s ein.',ops:[{op:'dmg',to:'all',m:1.4,add:{k:'stun',t:1.8,ice:1}}]},
   morchel:{name:'Mykor',title:'Sporenschamane',f:'wurzel',role:'heiler',r:1,skill:'Sporenregen',desc:'Heilt das ganze Team über 6 s um insgesamt 180 % Angriff.',ops:[{op:'buff',to:'team',k:'hot',m:.3,t:6}]},
   dornwolf:{name:'Dornfang',title:'Rudelführer',f:'wurzel',role:'kaempfer',r:1,skill:'Reißzahn',desc:'3 Bisse mit je 95 % Schaden. Jeder vergiftet das Ziel.',ops:[{op:'dmg',to:'first',n:3,m:.95,add:{k:'poison',t:6,m:.22}}]},
-  eschka:{name:'Eschka',title:'Hirschläuferin',f:'wurzel',role:'schuetze',r:2,skill:'Blattsalve',desc:'130 % Schaden an der hinteren Reihe, senkt Verteidigung 6 s um 40 %.',ops:[{op:'dmg',to:'back',m:1.7,add:{k:'defdown',t:6,v:.4}}]},
+  eschka:{name:'Eschka',title:'Hirschläuferin',f:'wurzel',role:'schuetze',r:2,skill:'Blattsalve',desc:'210 % Schaden an der hinteren Reihe, senkt Verteidigung 6 s um 50 %.',ops:[{op:'dmg',to:'back',m:2.1,add:{k:'defdown',t:6,v:.5}}]},
   bromm:{name:'Bromm',title:'Bärenhüter',f:'wurzel',role:'tank',r:2,skill:'Bärenruf',desc:'100 % Schaden an der vorderen Reihe. Zieht 4 s alle Gegner auf sich und heilt sich um 22 % Leben.',ops:[{op:'dmg',to:'front',m:1},{op:'taunt',t:4},{op:'healhp',to:'self',hp:.22}]},
   altborke:{name:'Altborke',title:'Waldvater',f:'wurzel',role:'tank',r:3,skill:'Wurzelgriff',desc:'Betäubt alle Gegner 1,5 s, zieht sie auf sich und heilt sich um 30 % Leben.',ops:[{op:'dmg',to:'all',m:.9,add:{k:'stun',t:1.5}},{op:'taunt',t:4},{op:'healhp',to:'self',hp:.3}]},
   klapper:{name:'Skarn',title:'Gefallener Ritter',f:'grab',role:'kaempfer',r:1,skill:'Klinge der Gruft',desc:'240 % Schaden, senkt Verteidigung 5 s um 30 %.',ops:[{op:'dmg',to:'first',m:2.4,add:{k:'defdown',t:5,v:.3}}]},
@@ -42,15 +42,15 @@ const HERO={
   astra:{name:'Astra',title:'Kometenklinge',f:'licht',role:'kaempfer',r:2,skill:'Sternensturz',desc:'5 Hiebe auf zufällige Gegner, je 90 % Schaden mit +30 % Krit-Chance.',ops:[{op:'dmg',to:'rand',n:5,m:.9,crit:.3}]},
   solarius:{name:'Solarius',title:'Himmelsdrache',f:'licht',role:'schuetze',r:3,skill:'Sonnenatem',desc:'160 % Schaden an allen. Das Team erhält 6 s lang 25 % mehr Angriff.',ops:[{op:'buff',to:'team',k:'atkup',v:.25,t:6},{op:'dmg',to:'all',m:1.6}]},
   // Neue 5-Sterne: stehen reihum im Fokus-Banner (ROTATION)
-  sereth:{name:'Sereth',title:'Phönixtänzerin',f:'glut',role:'heiler',r:3,skill:'Tanz der Wiedergeburt',desc:'Belebt einen Gefallenen mit 50 % Leben. Ist keiner gefallen: 140 % Schaden an allen. Heilt das Team um 80 % Angriff und gibt 5 s lang 20 % mehr Tempo.',ops:[{op:'revive',hp:.5,m:1.4},{op:'heal',to:'team',m:.8},{op:'buff',to:'team',k:'haste',v:.2,t:5}]},
+  sereth:{name:'Sereth',title:'Phönixtänzerin',f:'glut',role:'heiler',r:3,skill:'Tanz der Wiedergeburt',desc:'Belebt einen Gefallenen mit 50 % Leben. Ist keiner gefallen: 140 % Schaden an allen. Heilt das Team um 60 % Angriff und gibt 5 s lang 20 % mehr Tempo.',ops:[{op:'revive',hp:.5,m:1.4},{op:'heal',to:'team',m:.6},{op:'buff',to:'team',k:'haste',v:.2,t:5}]},
   kaldrun:{name:'Kaldrun',title:'Vulkanritter',f:'glut',role:'tank',r:3,skill:'Erdbrand',desc:'120 % Schaden an der vorderen Reihe mit starkem Brand. Zieht 5 s alle Gegner auf sich und erhält einen Schild (30 % Leben).',ops:[{op:'dmg',to:'front',m:1.2,add:{k:'burn',t:5,m:.45}},{op:'taunt',t:5},{op:'shield',to:'self',hp:.3}]},
   thalyra:{name:'Thalyra',title:'Sturmkapitänin',f:'flut',role:'kaempfer',r:3,skill:'Klinge der Gezeiten',desc:'6 Hiebe auf zufällige Gegner, je 95 % Schaden. Jeder verlangsamt 4 s.',ops:[{op:'dmg',to:'rand',n:6,m:.95,crit:.15,add:{k:'slow',t:4,v:.35}}]},
   nautharion:{name:'Nautharion',title:'Gletscherwächter',f:'flut',role:'tank',r:3,skill:'Ewiges Eis',desc:'Friert die vordere Reihe 2 s ein. Das Team erhält einen Schild (14 % Leben) und 6 s lang 30 % mehr Verteidigung.',ops:[{op:'dmg',to:'front',m:.9,add:{k:'stun',t:2,ice:1}},{op:'shield',to:'team',hp:.14},{op:'buff',to:'team',k:'defup',v:.3,t:6}]},
   fenyra:{name:'Fenyra',title:'Dschungelkönigin',f:'wurzel',role:'kaempfer',r:3,skill:'Pantherjagd',desc:'Drei Sprünge auf den schwächsten Gegner, je 150 % Schaden mit 25 % mehr Krit-Chance. Jeder vergiftet.',ops:[{op:'dmg',to:'weak',m:1.5,crit:.25,add:{k:'poison',t:6,m:.3}},{op:'dmg',to:'weak',m:1.5,crit:.25,add:{k:'poison',t:6,m:.3}},{op:'dmg',to:'weak',m:1.5,crit:.25,add:{k:'poison',t:6,m:.3}}]},
-  oryndel:{name:'Oryndel',title:'Hüter des Urwalds',f:'wurzel',role:'heiler',r:3,skill:'Blüte des Lebens',desc:'Heilt das Team sofort um 100 % Angriff und über 6 s um weitere 180 %. Gibt 6 s lang 25 % mehr Verteidigung.',ops:[{op:'heal',to:'team',m:1},{op:'buff',to:'team',k:'hot',m:.3,t:6},{op:'buff',to:'team',k:'defup',v:.25,t:6}]},
+  oryndel:{name:'Oryndel',title:'Hüter des Urwalds',f:'wurzel',role:'heiler',r:3,skill:'Blüte des Lebens',desc:'Heilt das Team sofort um 110 % Angriff und über 6 s um weitere 210 %. Gibt 6 s lang 25 % mehr Verteidigung.',ops:[{op:'heal',to:'team',m:1.1},{op:'buff',to:'team',k:'hot',m:.35,t:6},{op:'buff',to:'team',k:'defup',v:.25,t:6}]},
   morwenna:{name:'Morwenna',title:'Albtraumweberin',f:'grab',role:'schuetze',r:3,skill:'Fäden der Nacht',desc:'150 % Schaden an allen Gegnern, senkt 6 s lang ihren Angriff um 25 % und ihre Verteidigung um 25 %.',ops:[{op:'dmg',to:'all',m:1,add:{k:'atkdown',t:6,v:.25}},{op:'dmg',to:'all',m:.5,add:{k:'defdown',t:6,v:.25}}]},
-  vargoth:{name:'Vargoth',title:'Knochenkönig',f:'grab',role:'tank',r:3,skill:'Thron aus Knochen',desc:'130 % Schaden an allen Gegnern und heilt sich um die Hälfte davon. Zieht 5 s alle Gegner auf sich.',ops:[{op:'taunt',t:5},{op:'dmg',to:'all',m:1.3,drain:.5}]},
-  celestine:{name:'Celestine',title:'Morgenpriesterin',f:'licht',role:'heiler',r:3,skill:'Goldener Morgen',desc:'Heilt das Team um 110 % Angriff, schildet es (8 % Leben) und lädt allen 15 Energie auf.',ops:[{op:'heal',to:'team',m:1.1},{op:'shield',to:'team',hp:.08},{op:'energy',v:15}]},
+  vargoth:{name:'Vargoth',title:'Knochenkönig',f:'grab',role:'tank',r:3,skill:'Thron aus Knochen',desc:'190 % Schaden an allen Gegnern und heilt sich um die Hälfte davon. Zieht 5 s alle Gegner auf sich.',ops:[{op:'taunt',t:5},{op:'dmg',to:'all',m:1.9,drain:.5}]},
+  celestine:{name:'Celestine',title:'Morgenpriesterin',f:'licht',role:'heiler',r:3,skill:'Goldener Morgen',desc:'Heilt das Team um 130 % Angriff, schildet es (9 % Leben) und lädt allen 15 Energie auf.',ops:[{op:'heal',to:'team',m:1.3},{op:'shield',to:'team',hp:.09},{op:'energy',v:15}]},
   raikan:{name:'Raikan',title:'Donnerklinge',f:'licht',role:'kaempfer',r:3,skill:'Himmelsschnitt',desc:'260 % Schaden am schwächsten Gegner, danach 110 % an allen. Betäubt 1 s.',ops:[{op:'dmg',to:'weak',m:2.6,crit:.2},{op:'dmg',to:'all',m:1.1,add:{k:'stun',t:1}}]},
   // Secrets: r 4, nur aus der Beschwörung und im Index von Anfang an als Schatten mit ihrer Chance zu sehen. ewig = Titel nach der fünften Fusion
   nyxaria:{name:'Nyxaria',title:'Mondverschlingerin',ewig:'Ewige Finsternis',f:'grab',role:'kaempfer',r:4,skill:'Mondfinsternis',desc:'200 % Schaden an allen Gegnern, heilt sich um ein Viertel davon und senkt ihren Angriff 5 s um 30 %. Danach 260 % am schwächsten Gegner.',ops:[{op:'dmg',to:'all',m:2,drain:.25,add:{k:'atkdown',t:5,v:.3}},{op:'dmg',to:'weak',m:2.6}]},
@@ -99,11 +99,33 @@ const ROLLEN={basis:{name:'Wandererrolle',preis:20},alle:{name:'Legendenrolle',p
 const WUNSCH_MAX=3;
 const TURM={alle:{name:'Turm der Ewigkeit',scene:10},glut:{name:'Turm der Flammen',scene:4},flut:{name:'Turm der Tiefe',scene:1},wurzel:{name:'Turm der Wurzeln',scene:2},grab:{name:'Turm der Toten',scene:6},licht:{name:'Turm der Sterne',scene:8}};
 const TURMVOLK={glut:[['schleim','glutmaus','fuchs','laterne'],['magmakoloss','onifuerst']],flut:[['hauer','qualle','yeti','eiswolf'],['leviathan','frostkoloss']],wurzel:[['eber','goblin','kaefer','schnapper'],['orkherr','faulmutter']],grab:[['mumie','schaedel','spinne','kgolem'],['totenrichter','kristalldrache']],licht:[['skorpi','lichtauge','rahmen','kfalter'],['skorpionkoenig','sternfall']]};
-// k = Zähler in S.n, z = Ziel, r = Belohnung (rolle: allgemeine Rollen, frolle: je eine Rolle jeder Fraktion)
-const TAGWERK=[{t:'Gewinne 10 Kämpfe',k:'win',z:10,g:'kampf',r:{kristall:30}},{t:'Beschwöre 1 Held',k:'pull',z:1,g:'portal',r:{kristall:30}},{t:'Öffne die Idle-Truhe',k:'truhe',z:1,g:'kampf',r:{gold:500,kristall:20}},{t:'Gewinne 1 Dungeon',k:'dungeon',z:1,g:'dungeon',r:{kristall:40}},{t:'Level 5-mal auf',k:'lvl',z:5,g:'helden',r:{essenz:100,kristall:20}},{t:'Kämpfe 1-mal im Turm',k:'turmk',z:1,g:'dungeon',r:{kristall:30}}];
-const WOCHENWERK=[{t:'Gewinne 100 Kämpfe',k:'win',z:100,g:'kampf',r:{rolle:2}},{t:'Beschwöre 20 Helden',k:'pull',z:20,g:'portal',r:{rolle:2}},{t:'Schaffe 10 Turm-Etagen',k:'turm',z:10,g:'dungeon',r:{rolle:2}},{t:'Gewinne 10 Dungeons',k:'dungeon',z:10,g:'dungeon',r:{rolle:1,kristall:100}},{t:'Fusioniere 1 Helden',k:'awake',z:1,g:'helden',r:{kristall:200}},{t:'Schließe 4-mal alle Tagesaufgaben ab',k:'tage',z:4,g:'kampf',r:{rolle:3}}];
-const TAGLOHN={rolle:1,brolle:5,kristall:50},WOCHENLOHN={rolle:3,brolle:10,frolle:1};
-const KALENDER=[{rolle:1,kristall:100},{brolle:10,rolle:1,schluessel:2},{frolle:1},{rolle:1,kristall:200},{brolle:10,rolle:2,schluessel:2},{rolle:2,kristall:200},{rolle:5,frolle:1,kristall:300}]; // sieben Tage, danach von vorn
+/* Freischaltungen (29.12.2026): st = Stufe, die geschafft sein muss, n = Name, d = ein Satz, was es ist, bild = eigenes Zeichen, r = kleines Geschenk zum Ausprobieren. Wohin „Ansehen“ führt, steht in A.zeig (ui.js).
+   Hier steht nur, was es im Spiel schon gibt. Später: 60 Wochen-Event, 70 Labyrinth, 80 Turm der Prüfung, 100 Endboss */
+const FREIAB={
+  kalender:{st:3,n:'Login-Kalender',d:'Jeden Tag liegt ein Geschenk für dich bereit. Verpasste Tage verfallen nicht.',bild:'kalender',r:{brolle:1}},
+  schmiede:{st:5,n:'Schmiede',d:'Gegner lassen jetzt Ausrüstung fallen. In der Schmiede machst du sie stärker.',bild:'amboss',r:{teil:1}},
+  tempo:{st:8,n:'Tempo 2×',d:'Mit dem runden Knopf im Kampf läuft alles doppelt so schnell.',bild:'tempo',r:{goldH:1}},
+  talente:{st:10,n:'Talente',d:'Alle 5 Level bekommt ein Held einen Talentpunkt für eigene Stärken.',bild:'talent',r:{essH:1}},
+  mine:{st:10,n:'Kristallriff',d:'Der erste Dungeon: Kristalle beim ersten Sieg, danach viel Gold.',bild:'riff',r:{schluessel:1}},
+  fusion:{st:12,n:'Helden-Fusion',d:'Aus mehreren Helden wird ein stärkerer. Er bekommt neue Kräfte und ein höheres Höchstlevel.',bild:'fusion',r:{brolle:1}},
+  tag:{st:15,n:'Tagesaufgaben',d:'Jeden Tag kleine Aufgaben. Jede gibt Punkte, die Punkte öffnen fünf Truhen.',bild:'aufgabe',r:{brolle:1}},
+  gruft:{st:15,n:'Essenzgruft',d:'Ein Dungeon voller Essenz. Hier findest du auch Seelenperlen für den Aufstieg.',bild:'gruft',r:{schluessel:1}},
+  turm:{st:20,n:'Turm der Ewigkeit',d:'Etage für Etage nach oben. Jede gibt Seelenperlen, alle 10 Etagen warten Legendenrollen.',bild:'turm',r:{essH:1}},
+  aufstieg:{st:20,n:'Aufstieg',d:'Ab Level 30 brauchen Helden Seelenperlen, um weiter zu wachsen.',bild:'perle',r:{perlen:10}},
+  schmiede_d:{st:25,n:'Kolossschmiede',d:'Dieser Dungeon gibt bei jedem Sieg sicher ein Ausrüstungsteil.',bild:'koloss',r:{schluessel:1}},
+  jagd:{st:30,n:'Boss-Jagd',d:'Dein Team kämpft ohne Schlüssel immer wieder gegen einen besiegten Dungeon-Boss, auch wenn du weg bist.',bild:'jagd',r:{goldH:1}},
+  wunsch:{st:30,n:'Wunschliste',d:'Wähle Helden aus, die du besonders gern hättest. Sie kommen dann viel öfter.',bild:'wunsch',r:{rolle:1}},
+  woche:{st:35,n:'Wochenaufgaben',d:'Größere Ziele für die ganze Woche. Sie geben Legendenrollen.',bild:'woche',r:{brolle:1}},
+  titan:{st:40,n:'Splittertitan',d:'Er fällt nie. Mach so viel Schaden wie möglich, jeder neue Rang gibt Kristalle.',bild:'titan',r:{schluessel:1}},
+  tore:{st:45,n:'Fraktionstore',d:'Fünf Tore im Portal. Aus jedem kommen nur Helden einer Fraktion.',bild:'tore',r:{fraktion:1}},
+  ftuerme:{st:50,n:'Fraktionstürme',d:'Fünf Türme, in jeden darf nur eine Fraktion. Dort gibt es Splitter für 5-Sterne-Helden.',bild:'ftuerme',r:{fraktion:1}},
+};
+// k = Zähler in S.n, z = Ziel, ab = braucht diese Freischaltung, g und u = wohin der Knopf führt
+const TAGWERK=[{t:'Gewinne 10 Kämpfe',k:'win',z:10,g:'kampf'},{t:'Öffne die Idle-Truhe',k:'truhe',z:1,g:'kampf'},{t:'Beschwöre 1 Held',k:'pull',z:1,g:'portal'},{t:'Gewinne 2 Dungeons',k:'dungeon',z:2,g:'dungeon',ab:'mine'},{t:'Level 3-mal auf',k:'lvl',z:3,g:'helden'},{t:'Kämpfe 1-mal im Turm',k:'turmk',z:1,g:'dungeon',u:'turm',ab:'turm'},{t:'Greife den Splittertitan an',k:'titan',z:1,g:'dungeon',u:'titan',ab:'titan'}];
+const TAGLOHN={20:{goldH:1},40:{essH:1},60:{brolle:2},80:{schluessel:1},100:{kristall:100}};
+const WOCHENWERK=[{t:'Gewinne 100 Kämpfe',k:'win',z:100,g:'kampf',r:{brolle:3}},{t:'Beschwöre 15 Helden',k:'pull',z:15,g:'portal',r:{kristall:100}},{t:'Gewinne 15 Dungeons',k:'dungeon',z:15,g:'dungeon',r:{rolle:1}},{t:'Erreiche an 5 Tagen 100 Punkte',k:'tage',z:5,g:'kampf',r:{rolle:1}}];
+const WOCHENLOHN={rolle:2,kristall:100};
+const KALENDER=Array.from({length:28},(_,i)=>({...[{goldH:2},{kristall:50},{brolle:3},{schluessel:2},{kristall:50},{brolle:3},{rolle:2,kristall:100}][i%7],...(i===27?{waehl:[{k:'splitter',n:20}]}:{})})); // vier Wochen, danach von vorn
 const SETS={
   raserei:{name:'Raserei',n:2,d:'+15 % Tempo',s:{spd:.15}},
   bollwerk:{name:'Bollwerk',n:2,d:'+20 % Leben',s:{hp:.2}},
@@ -194,24 +216,25 @@ const DUNGEON={
   gruft:{name:'Essenzgruft',set:'richter',icon:'essenz',boss:'totenrichter',adds:['spinne','schaedel','spinne'],scene:6,desc:'Viel Essenz zum Leveln'},
   mine:{name:'Kristallriff',set:'tiefe',icon:'kristall',boss:'leviathan',adds:['qualle','qualle'],scene:1,desc:'Kristalle beim ersten Sieg, danach Gold'},
 };
+// Aufgabenreihe. ab = braucht eine Freischaltung: Bis dahin heißt die Aufgabe „Schaffe Stufe X“
 const QUESTS=[
-  {t:'Besiege 3 Stufen',g:'kampf',f:s=>[s.stage-1,3],r:{kristall:200}},
+  {t:'Besiege 3 Stufen',g:'kampf',f:s=>[s.stage-1,3],r:{kristall:60}},
   {t:'Beschwöre 2 Helden',g:'portal',f:s=>[s.n.pull,2],r:{gold:400,essenz:60}},
-  {t:'Bring einen Helden auf Level 5',g:'helden',f:s=>[maxLv(s),5],r:{kristall:200}},
-  {t:'Stelle 5 Helden ins Team',g:'helden',u:'team',f:s=>[s.team.filter(Boolean).length,5],r:{kristall:300}},
-  {t:'Lege 4 Ausrüstungsteile an',g:'helden',f:s=>[s.n.equip,4],r:{gold:800}},
-  {t:'Besiege den ersten Boss (Stufe 10)',g:'kampf',f:s=>[s.stage-1,10],r:{kristall:600,schluessel:2}},
-  {t:'Lerne 2 Talente',g:'helden',f:s=>[s.n.talent,2],r:{kristall:200}},
-  {t:'Gewinne einen Dungeon',g:'dungeon',f:s=>[s.n.dungeon,1],r:{kristall:300}},
-  {t:'Fusioniere ein Teil bis +1',g:'schmiede',f:s=>[s.n.bestUp,1],r:{gold:3000}},
-  {t:'Fordere den Splittertitan heraus',g:'dungeon',f:s=>[s.n.titan,1],r:{kristall:400}},
-  {t:'Erreiche Stufe 21',g:'kampf',f:s=>[s.stage-1,20],r:{kristall:800,schluessel:3}},
-  {t:'Sammle 10 verschiedene Helden',g:'portal',f:s=>[Object.keys(s.index).length,10],r:{kristall:800}},
-  {t:'Fusioniere einen Helden',g:'helden',f:s=>[s.n.awake,1],r:{kristall:500}},
-  {t:'Erreiche Stufe 31',g:'kampf',f:s=>[s.stage-1,30],r:{kristall:1000}},
-  {t:'Durchquere fünf Welten (Stufe 50)',g:'kampf',f:s=>[s.stage-1,50],r:{kristall:2000}},
-  {t:'Besiege den Kristalldrachen (Stufe 100)',g:'kampf',f:s=>[s.stage-1,100],r:{kristall:4000}},
-];
+  {t:'Bring einen Helden auf Level 5',g:'helden',f:s=>[maxLv(s),5],r:{kristall:60}},
+  {t:'Stelle 5 Helden ins Team',g:'helden',u:'team',f:s=>[s.team.filter(Boolean).length,5],r:{kristall:90}},
+  {t:'Lege 2 Ausrüstungsteile an',ab:'schmiede',g:'helden',f:s=>[s.n.equip,2],r:{gold:800}},
+  {t:'Besiege den ersten Boss (Stufe 10)',g:'kampf',f:s=>[s.stage-1,10],r:{kristall:180,schluessel:2}},
+  {t:'Lerne 2 Talente',ab:'talente',g:'helden',f:s=>[s.n.talent,2],r:{kristall:60}},
+  {t:'Gewinne einen Dungeon',ab:'mine',g:'dungeon',f:s=>[s.n.dungeon,1],r:{kristall:90}},
+  {t:'Fusioniere ein Teil bis +1',ab:'schmiede',g:'schmiede',f:s=>[s.n.bestUp,1],r:{gold:3000}},
+  {t:'Schaffe Stufe 20',g:'kampf',f:s=>[s.stage-1,20],r:{kristall:240,schluessel:3}},
+  {t:'Sammle 10 verschiedene Helden',g:'portal',f:s=>[Object.keys(s.index).length,10],r:{kristall:240}},
+  {t:'Fusioniere einen Helden',ab:'fusion',g:'helden',f:s=>[s.n.awake,1],r:{kristall:150}},
+  {t:'Schaffe Stufe 30',g:'kampf',f:s=>[s.stage-1,30],r:{kristall:300}},
+  {t:'Fordere den Splittertitan heraus',ab:'titan',g:'dungeon',u:'titan',f:s=>[s.n.titan,1],r:{kristall:120}},
+  {t:'Durchquere fünf Welten (Stufe 50)',g:'kampf',f:s=>[s.stage-1,50],r:{kristall:600}},
+  {t:'Besiege den Kristalldrachen (Stufe 100)',g:'kampf',f:s=>[s.stage-1,100],r:{kristall:1200}},
+].map(q=>q.ab?{...q,f:s=>offen(s,q.ab)?q.f(s):[s.stage-1,FREIAB[q.ab].st],vor:s=>offen(s,q.ab)?null:`Schaffe Stufe ${FREIAB[q.ab].st}`}:q);
 const FORM={waffe:{raserei:'Dolche',bollwerk:'Hammer',falke:'Bogen',zorn:'Axt',blut:'Schwert',sturm:'Stab',dornen:'Dornenkeule',sonne:'Sonnenzepter',runen:'Wächterschild',eis:'Eisspeer',nacht:'Schattenklingen'},helm:{raserei:'Kapuze',bollwerk:'Helm',falke:'Federhut',zorn:'Knochenhelm',blut:'Krone',sturm:'Magierhut',dornen:'Dornenhelm',sonne:'Stirnreif',runen:'Steinhelm',eis:'Eiskrone',nacht:'Schattenkapuze'},
   ruestung:{raserei:'Weste',bollwerk:'Panzer',falke:'Wams',zorn:'Knochenpanzer',blut:'Mantel',sturm:'Robe',dornen:'Rindenpanzer',sonne:'Priestergewand',runen:'Steinpanzer',eis:'Eispanzer',nacht:'Schattenkleid'},ring:{raserei:'Flammenring',bollwerk:'Wappenring',falke:'Falkenring',zorn:'Hornring',blut:'Blutring',sturm:'Sternring',dornen:'Dornenring',sonne:'Sonnenring',runen:'Siegelring',eis:'Frostring',nacht:'Mondring'}};
 const BOSSNAME={magma:{waffe:'Magmahammer',helm:'Schlackenhelm',ruestung:'Kolosspanzer',ring:'Glutherzring'},richter:{waffe:'Richtklinge',helm:'Totenhaube',ruestung:'Seelenpanzer',ring:'Urteilsring'},

@@ -2,6 +2,10 @@
 const now=()=>Date.now();
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const maxLv=s=>Math.max(0,...Object.values(s.heroes).map(h=>h.lv));
+// Freischaltungen (Tabelle FREIAB in data.js). „Stufe X“ heißt immer: Stufe X ist geschafft. offen[k] = schon gefeiert, bei alten Spielständen von Anfang an
+const offen=(s,k)=>!FREIAB[k]||!!s.offen[k]||s.stage>FREIAB[k].st;
+const freiNeu=s=>Object.keys(FREIAB).find(k=>!s.offen[k]&&s.stage>FREIAB[k].st),freiNaechst=s=>Object.keys(FREIAB).find(k=>!offen(s,k));
+function freiFeiern(s,k){if(s.offen[k]||!offen(s,k))return null;s.offen[k]=1;const r=konkret(s,{...FREIAB[k].r});give(s,r);if(r.teil){r.items=[makeItem(s,{slot:'waffe',r:1})];addItem(s,r.items[0]);}return r;}
 const RES=['gold','essenz','kristall','schluessel'];
 const KEY_MAX=6,KEY_MS=20*60e3,FREI={basis:8*3600e3,alle:48*3600e3},CHEST_CAP=12*3600,PITY=100;
 // Chancen je Ruf (28.12.2026, Vorgabe des Nutzers): Schlüssel = r, also Sterne minus 2. Fraktionstore haben die Chancen des Legendenrufs
@@ -11,14 +15,14 @@ function newState(){
   return{v:1,saved:now(),gold:300,essenz:40,kristall:600,schluessel:4,keyT:now(),stage:1,farm:0,auto:true,speed:2,ton:true,volM:.65,volS:.8,fps:60,wenig:false,
     heroes:{},team:[null,null,null,null,null],index:{},lohn:{},nextHero:1,jagd:null,platz:PLATZ0,tut:0,
     items:[],nextItem:1,iidx:{},beutel:BAG0,autoV:-1,pity:0,frei:{basis:0,alle:0},chestT:now(),chestI:now(),dun:{schmiede:1,gruft:1,mine:1},titanTier:0,titanBest:0,quest:0,
-    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
+    rolle:{basis:10,alle:5,glut:0,flut:0,wurzel:0,grab:0,licht:0},pityB:{},wunsch:{},wahlS:0,offen:{},perlen:0,splitter:{glut:0,flut:0,wurzel:0,grab:0,licht:0},waehl:[],turm:{alle:1,glut:1,flut:1,wurzel:1,grab:1,licht:1},turmAuto:true,
     tag:{d:'',n:{},ok:[]},woche:{d:'',n:{},ok:[]},login:{d:'',nr:0},
-    n:{truhe:0,lvl:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
+    n:{truhe:0,lvl:0,auf:0,turm:0,turmk:0,tage:0,pull:0,equip:0,talent:0,dungeon:0,bestUp:0,titan:0,awake:0,win:0},seen:{},gesehen:{}};
 }
 /* ---------- Heldeninventar: jeder beschworene Held ist ein eigenes Exemplar mit eigener Kennung, z. B. brandt~7 ---------- */
 const hid=u=>u?String(u).split('~')[0]:u; // Kennung -> Held in data.js
 const PLATZ0=200,PLATZ_PLUS=10,PLATZ_PREIS=100,PLATZ_MAX=600;
-const newHero=id=>({id,lv:1,aw:0,tal:[0,0,0]});
+const newHero=id=>({id,lv:1,aw:0,tal:[0,0,0],ess:0,auf:0,pe:0}); // ess und pe = wirklich bezahlte Essenz und Seelenperlen, genau die kommen beim Abschied zurück. auf = Zahl der Aufstiege
 const anzahl=s=>Object.keys(s.heroes).length,istSecret=u=>HERO[hid(u)].r===4;
 // Gleiche 3-Sterne-Helden auf Level 1 liegen auf einem Stapel und brauchen zusammen nur einen Platz
 const getragen=s=>new Set(s.items.map(i=>i.on).filter(Boolean));
@@ -26,7 +30,11 @@ const stapelbar=(s,u,on)=>{const h=s.heroes[u];return HERO[hid(u)].r<=1&&h.lv===
 function belegt(s){const on=getragen(s),k=new Set();let n=0;for(const u in s.heroes){if(stapelbar(s,u,on))k.add(hid(u));else n++;}return n+k.size;}
 function addHero(s,id){const uid=id+'~'+s.nextHero++,neu=!s.index[id];s.heroes[uid]=newHero(id);if(HERO[id].r===4)s.heroes[uid].lock=true;s.index[id]=1;return{uid,neu};}
 // Alte Spielstände: Doppelte lagen als Zähler am Helden, jetzt werden daraus einzelne Exemplare
-function altStand(s,d){itemStufe(s);teileUmbauen(s);if(d.chestI===undefined)s.chestI=s.chestT;const z=Object.values(s.pityB||{});if(z.length){s.pity=Math.min(PITY-1,Math.max(s.pity||0,...z));s.pityB={};}if(d.tut!==undefined)return s;s.tut=99;for(const u of Object.keys(s.heroes)){const h=s.heroes[u],id=hid(u),n=addHero(s,id).uid;s.heroes[n]={id,lv:h.lv,aw:h.aw||0,tal:h.tal||[0,0,0]};delete s.heroes[u];
+// Vor dem Balance-Umbau (28.12.2026) war Essenz billiger: Helden aus alten Spielständen merken sich, was sie damals gekostet haben
+const essAlt=lv=>{let e=0;for(let l=1;l<lv;l++)e+=Math.round(5*Math.pow(1.082,l-1)*(1+l*.04));return e;};
+// Umbau vom 29.12.2026: Wer schon spielt, behält alles Freigeschaltete und bekommt Perlen und Splitter für geschaffte Turm-Etagen einmal nachgezahlt
+function schritt1Alt(s){for(const k in FREIAB)s.offen[k]=1;const r={perlen:0};for(const k in s.turm)for(let l=1;l<s.turm[k];l++){r.perlen+=turmPerlen(k,l);if(k!=='alle')r['s_'+k]=(r['s_'+k]||0)+turmSplitter(l);}give(s,r);s.nachlohn=r;s.quest=({10:9,11:10,12:11,13:12})[s.quest]??s.quest;if(s.tut<99)s.tut=[0,1,2,3,3,4,4,5,6][s.tut]??6;s.tag.ok=[];s.woche.ok=[];}
+function altStand(s,d){for(const u in s.heroes){const h=s.heroes[u];if(h.ess===undefined)h.ess=essAlt(h.lv);if(h.auf===undefined){h.auf=SPERRE.filter(g=>g<=h.lv).length;h.pe=0;}}if(d.offen===undefined&&(d.stage>1||d.n?.pull))schritt1Alt(s);itemStufe(s);teileUmbauen(s);if(d.chestI===undefined)s.chestI=s.chestT;const z=Object.values(s.pityB||{});if(z.length){s.pity=Math.min(PITY-1,Math.max(s.pity||0,...z));s.pityB={};}if(d.tut!==undefined)return s;s.tut=99;for(const u of Object.keys(s.heroes)){const h=s.heroes[u],id=hid(u),n=addHero(s,id).uid;s.heroes[n]={id,lv:h.lv,aw:h.aw||0,tal:h.tal||[0,0,0],ess:h.ess};delete s.heroes[u];
     s.team=s.team.map(x=>x===u?n:x);s.items.forEach(i=>{if(i.on===u)i.on=n;});for(let k=h.dup||0;k>0;k--)addHero(s,id);}
   s.platz=Math.min(PLATZ_MAX,Math.max(s.platz,Math.ceil(belegt(s)/PLATZ_PLUS)*PLATZ_PLUS));return s;}
 const kosten=lv=>{const r={gold:0,essenz:0};for(let l=1;l<lv;l++){r.gold+=costGold(l);r.essenz+=costEss(l);}return r;};
@@ -42,11 +50,15 @@ const fVoll=(s,u,w)=>{const K=fKosten(s,u);return K.length>0&&K.every(([,n],i)=>
 // Reicht der Vorrat? Zählt auch Secrets, die man von Hand wählen muss
 function fKann(s,u){const K=fKosten(s,u);if(!K.length)return false;const weg=new Set();for(const[t,n]of K.slice().reverse()){let k=0;for(const x of opfer(s,u,t)){if(k>=n)break;if(!weg.has(x)){weg.add(x);k++;}}if(k<n)return false;}return true;}
 function fusion(s,u,w){if(!fVoll(s,u,w))return false;const L=w.flat(),K=fKosten(s,u);if(new Set(L).size!==L.length||L.some(x=>!s.heroes[x]||x===u||s.heroes[x].lock||s.team.includes(x))||K.some(([t],i)=>w[i].some(x=>!fArt(s,u,t,x))))return false;L.forEach(x=>entferne(s,x));s.heroes[u].aw++;s.n.awake++;return true;}
-function entferne(s,u){const k=kosten(s.heroes[u].lv);s.gold+=k.gold;s.essenz+=k.essenz;s.items.forEach(i=>{if(i.on===u)i.on=null;});delete s.heroes[u];}
+function entferne(s,u){const k=kosten(s.heroes[u].lv);s.gold+=k.gold;s.essenz+=s.heroes[u].ess||0;s.perlen+=s.heroes[u].pe||0;s.items.forEach(i=>{if(i.on===u)i.on=null;});delete s.heroes[u];}
 const ABSCHIED={'-1':1,0:2,1:5,2:25,3:120,4:3000},abschied=(s,u)=>ABSCHIED[HERO[hid(u)].r]*(1+s.heroes[u].aw);
-const lvCap=h=>HERO[h.id].r===4?100+h.aw*10:50+h.aw*20;
+const LVCAP={'-1':50,0:50,1:50,2:65,3:80,4:110},lvCap=h=>{const r=HERO[h.id].r;return LVCAP[r]+h.aw*(r===4?15:20);};
 const costGold=l=>Math.round(34*Math.pow(1.098,l-1)*(1+l*.06));
-const costEss=l=>Math.round(5*Math.pow(1.082,l-1)*(1+l*.04));
+const costEss=l=>Math.round(5*Math.pow(1.094,l-1)*(1+l*.05));
+// Aufstieg: Bei diesen Leveln ist ein Held gesperrt, bis er mit Seelenperlen aufsteigt
+const SPERRE=[30,50,70,90,110,130,150,170],PERLEN=[10,40,100,220,450,900,1800,3500];
+const gesperrt=h=>h.lv<lvCap(h)&&h.lv>=(SPERRE[h.auf||0]??1e9),aufKosten=h=>PERLEN[h.auf||0];
+function aufsteigen(s,u){const h=s.heroes[u];if(!h||!gesperrt(h)||!offen(s,'aufstieg')||s.perlen<aufKosten(h))return false;const k=aufKosten(h);s.perlen-=k;h.pe=(h.pe||0)+k;h.auf=(h.auf||0)+1;s.n.auf++;s.n.lvl++;return true;}
 const talPoints=h=>Math.floor(h.lv/5);
 const talUsed=h=>h.tal[0]+h.tal[1]+h.tal[2];
 
@@ -131,7 +143,9 @@ function teamBonus0(team){const c={};let j=0;team.filter(Boolean).forEach(i=>{if
 const teamPower=s=>{const b=teamBonus(s).s;return s.team.filter(Boolean).reduce((a,i)=>a+heroStats(s,i,{bonus:b}).power,0);};
 
 /* ---------- Gegner ---------- */
-const foeMul=n=>Math.pow(1.078,n-1)*(1+Math.min(n,30)*.012);
+// WARTEN: Die Gegner ab Stufe 51 sind schon auf Siegel und Wächter abgestimmt. Bis Schritt 4 fertig ist, sind sie 10 % schwächer, danach auf 1 stellen
+// Bis Stufe 50 etwas flacher, danach noch etwas flacher: gemessen mit test/balance.js (Zahlen in UEBERGABE.md)
+const WARTEN=.9,foeMul=n=>Math.pow(1.067,Math.min(n,50)-1)*Math.pow(1.0635,Math.max(0,n-50))*(1+Math.min(n,60)*.12+Math.max(0,Math.min(n,60)-8)*.08)*(n>50?WARTEN:1);
 function foe(id,n,slot,o={}){const M=MOB[id]||{...HERO[id]},R=ROLE[M.role],m=foeMul(n)*(o.k||1),B=M.boss;
   return{id,name:M.name,f:M.f,role:M.role,boss:!!B,skill:M.skill||(HERO[id]&&HERO[id].skill),ops:M.ops||(HERO[id]&&HERO[id].ops)||null,slot,
     hp:Math.round(BASE.hp*.52*m*R.hp*(B?5.2:1)*(o.hp||1)),atk:Math.round(BASE.atk*.56*m*R.atk*(B?1.55:1)),def:Math.round(BASE.def*.8*m*R.def),spd:Math.round(92*R.spd),crit:.05,cd:1.5,ls:0,thorns:0,dr:0,healp:0,shieldp:0,en0:0,enp:B?.1:-.15,dot:0,keys:{}};}
@@ -145,16 +159,18 @@ function titanFoe(s){const f=foe('splittertitan',Math.max(5,s.stage),0);f.hp=1e1
 
 /* ---------- Belohnungen ---------- */
 const stageGold=n=>Math.round(26*Math.pow(1.072,n-1)),stageEss=n=>Math.round(5*Math.pow(1.062,n-1));
-const idleRate=s=>{const n=Math.max(1,s.stage-1);return{gold:stageGold(n)/26,essenz:stageEss(n)/26,kristall:.011+n*.0002};};
+const idleRate=s=>{const n=Math.max(1,s.stage-1);return{gold:stageGold(n)/26*.35,essenz:stageEss(n)/26*.35,kristall:.0012};};
 function chest(s){const sec=Math.min(CHEST_CAP,Math.max(0,(now()-s.chestT)/1000)),r=idleRate(s);
   return{sec,gold:Math.floor(r.gold*sec),essenz:Math.floor(r.essenz*sec),kristall:Math.floor(r.kristall*sec)};}
 // Teile der Idle-Truhe: alle 30 Minuten 35 % Chance, 12 Stunden lang. Der Zufall hängt fest an der Uhrzeit, Neuladen ändert also nichts. Angefangene Zeit bleibt beim Öffnen erhalten
 const TEIL_MS=30*60e3,TEIL_MAX=24,TEIL_CHANCE=.35;
 function fest(saat,f){const alt=Math.random;let a=(Math.floor(saat/1000)^Math.floor(saat/4294967296)*2654435761)>>>0;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};try{Math.random();return f();}finally{Math.random=alt;}}
-function chestTeile(s){const n=Math.min(TEIL_MAX,Math.max(0,Math.floor((now()-s.chestI)/TEIL_MS))),n0=Math.max(1,s.stage-1),L=[];
+function chestTeile(s){if(!offen(s,'schmiede')){s.chestI=now();return[];}const n=Math.min(TEIL_MAX,Math.max(0,Math.floor((now()-s.chestI)/TEIL_MS))),n0=Math.max(1,s.stage-1),L=[];
   for(let k=0;k<n;k++){const i=fest(s.chestI+k*TEIL_MS,()=>Math.random()<TEIL_CHANCE?makeItem(s,{set:weltSet(n0)}):null);if(i)L.push(i);}
   s.chestI=n===TEIL_MAX?now():s.chestI+n*TEIL_MS;return L;}
-function give(s,r){for(const k of RES)if(r[k])s[k]+=r[k];if(r.rolle)s.rolle.alle+=r.rolle;if(r.brolle)s.rolle.basis+=r.brolle;if(r.frolle)for(const f in FACTION)s.rolle[f]+=r.frolle;for(const f in FACTION)if(r['r_'+f])s.rolle[f]+=r['r_'+f];}
+// Belohnung in festen Zahlen: goldH und essH sind Stunden der Idle-Truhe, fraktion ist eine Rolle für ein zufälliges Fraktionstor
+function konkret(s,r){r={...r};const i=idleRate(s);if(r.goldH){r.gold=(r.gold||0)+Math.round(i.gold*3600*r.goldH);delete r.goldH;}if(r.essH){r.essenz=(r.essenz||0)+Math.round(i.essenz*3600*r.essH);delete r.essH;}if(r.fraktion){r['r_'+pick(FRAKT)]=r.fraktion;delete r.fraktion;}return r;}
+function give(s,r){for(const k of RES)if(r[k])s[k]+=r[k];if(r.perlen)s.perlen+=r.perlen;if(r.waehl)s.waehl.push(...r.waehl.map(w=>({...w})));for(const f in FACTION)if(r['s_'+f])s.splitter[f]+=r['s_'+f];if(r.rolle)s.rolle.alle+=r.rolle;if(r.brolle)s.rolle.basis+=r.brolle;if(r.frolle)for(const f in FACTION)s.rolle[f]+=r.frolle;for(const f in FACTION)if(r['r_'+f])s.rolle[f]+=r['r_'+f];}
 function regenKeys(s){if(s.schluessel>=KEY_MAX){s.keyT=now();return;}const n=Math.floor((now()-s.keyT)/KEY_MS);if(n>0){s.schluessel=Math.min(KEY_MAX,s.schluessel+n);s.keyT+=n*KEY_MS;}}
 // Beutel: 200 Plätze, erweiterbar wie das Heldeninventar. Legendär und Mythisch werden nie automatisch verkauft, sie passen immer hinein. autoV = bis zu welcher Seltenheit neue Teile gleich verkauft werden (-1 = aus)
 const BAG0=200,BAG_MAX=600,beutelZahl=s=>s.items.filter(x=>!x.on).length;
@@ -163,23 +179,25 @@ function addItem(s,i){itemStufe(s);fund(s,i);if(i.r<3&&(i.r<=s.autoV||beutelZahl
 const weltNr=n=>Math.floor((n-1)/10)%10,NORMAL=Object.keys(SETS).filter(k=>!SETS[k].b);
 const weltSet=n=>{const E=REGION[weltNr(n)].set;return pick(Math.random()<.7?E:NORMAL.filter(k=>!E.includes(k)));};
 const fundort=set=>{if(set==='titan')return'Splittertitan';const D=Object.values(DUNGEON).find(d=>d.set===set);if(D)return D.name;const w=REGION.findIndex(r=>r.set.includes(set));return`${REGION[w].name} (Stufe ${w*10+1} bis ${w*10+10})`;};
+// Kristalle und Rollen beim ersten Sieg
+const erstLohn=n=>n%10===0?{kristall:100,rolle:2,brolle:3,schluessel:1}:n%5===0?{kristall:10,brolle:2}:{kristall:10};
 const stufenLohn=(n,first)=>{const m=(first?2:1)*(n%10?1:3);return{gold:Math.round(stageGold(n)*m),essenz:Math.round(stageEss(n)*m)};},TEIL_ERST=.4,TEIL_WDH=.11;
 function winStage(s,n){const first=n===s.stage,boss=n%10===0,r={...stufenLohn(n,first),items:[]};
-  if(first){r.brolle=boss?5:1;r.kristall=boss?200:25;s.stage++;if(boss)r.rolle=2;}
-  if(boss&&first){r.schluessel=1;r.items.push(makeItem(s,{min:2,luck:1,set:pick(REGION[weltNr(n)].set)}));}
-  else if(Math.random()<(first?TEIL_ERST:TEIL_WDH)||n===2)r.items.push(makeItem(s,{set:weltSet(n)}));
+  if(first){Object.assign(r,erstLohn(n));s.stage++;}const teile=offen(s,'schmiede');
+  if(boss&&first){r.items.push(makeItem(s,{min:2,luck:1,set:pick(REGION[weltNr(n)].set)}));}
+  else if(teile&&Math.random()<(first?TEIL_ERST:TEIL_WDH))r.items.push(makeItem(s,{set:weltSet(n)}));
   s.n.win++;give(s,r);r.items.forEach(i=>addItem(s,i));return r;}
 // Boss-Teile sind mindestens episch, landen immer im Beutel und sind geschützt
 function bossTeil(s,set,chance){if(Math.random()>=chance)return null;const x=Math.random(),i=makeItem(s,{set,r:x<.04?4:x<.26?3:2});i.lock=true;s.items.push(i);fund(s,i);return i;}
-function jagdLohn(s,k,l){const n=dunLevel(l),r={gold:Math.round(stageGold(n)*(k==='mine'?1.2:.6)),items:[]};if(k==='gruft')r.essenz=Math.round(stageEss(n)*.8);const i=bossTeil(s,DUNGEON[k].set,BEUTE.jagd);if(i)r.items.push(i);give(s,r);return r;}
+function jagdLohn(s,k,l){const n=dunLevel(l),r={gold:Math.round(stageGold(n)*(k==='mine'?1.2:.6)*.2),items:[]};if(k==='gruft')r.essenz=Math.round(stageEss(n)*.8*.2);const i=bossTeil(s,DUNGEON[k].set,BEUTE.jagd);if(i)r.items.push(i);give(s,r);return r;}
 function dungeonReward(s,k,l,first){const n=dunLevel(l),r={items:[]};
   if(k==='schmiede'){r.items.push(makeItem(s,{min:l>=10?2:1,luck:.6}));if(Math.random()<.5)r.items.push(makeItem(s,{min:1,luck:.6}));r.gold=stageGold(n)*3;}
-  if(k==='gruft')r.essenz=stageEss(n)*26;
-  if(k==='mine'){r.gold=stageGold(n)*24;r.kristall=first?150:15;}
-  if(first&&k!=='mine')r.kristall=60;
+  if(k==='gruft'){r.essenz=stageEss(n)*26;r.perlen=Math.round(2+.25*l);}
+  if(k==='mine'){r.gold=stageGold(n)*24;if(first)r.kristall=40;}
+  if(first&&k!=='mine')r.kristall=20;
   give(s,r);r.items.forEach(i=>addItem(s,i));const b=bossTeil(s,DUNGEON[k].set,BEUTE.key);if(b){r.items.unshift(b);r.boss=b;}return r;}
 const titanStep=t=>9000*Math.pow(1.6,t);
-function titanReward(s,dmg){let t=0;while(dmg>=titanStep(t))t++;const neu=Math.max(0,t-s.titanTier);const r={gold:Math.round(stageGold(s.stage)*(8+t)),essenz:Math.round(stageEss(s.stage)*(6+t)),kristall:neu*80,items:[]};
+function titanReward(s,dmg){let t=0;while(dmg>=titanStep(t))t++;const neu=Math.max(0,t-s.titanTier);const r={gold:Math.round(stageGold(s.stage)*(8+t)),essenz:Math.round(stageEss(s.stage)*(6+t)),kristall:neu*30,items:[]};
   s.titanTier=Math.max(t,s.titanTier);s.titanBest=Math.max(s.titanBest,Math.round(dmg));s.n.titan++;give(s,r);const b=bossTeil(s,'titan',BEUTE.titan);if(b){r.items.push(b);r.boss=b;}if(s.stage>100&&Math.random()<BEUTE.secret)r.secret=secTeil(s,pick(Object.keys(SECTEIL)));return{...r,neu,tier:t};}
 
 /* ---------- Beschwören ---------- */
@@ -208,20 +226,35 @@ function pullMany(s,n,b){const out=[];for(let i=0;i<n;i++)out.push(pullOne(s,b,n
 const tagKey=(t=now())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const wochKey=(t=now())=>{const d=new Date(t);d.setHours(12);d.setDate(d.getDate()-(d.getDay()+6)%7);return tagKey(d);};
 // Neuer Tag oder neue Woche: Zähler merken, Aufgaben zurücksetzen
-function tageswechsel(s){let neu=false;if(s.tag.d!==tagKey()){s.tag={d:tagKey(),n:{...s.n},ok:[]};neu=true;}if(s.woche.d!==wochKey())s.woche={d:wochKey(),n:{...s.n},ok:[]};return neu;}
+function tageswechsel(s){let neu=false;if(s.tag.d!==tagKey()){if(offen(s,'tag'))for(const z of TAGSTUFEN)tagHol(s,z);s.tag={d:tagKey(),n:{...s.n},ok:[]};neu=true;}if(s.woche.d!==wochKey())s.woche={d:wochKey(),n:{...s.n},ok:[]};return neu;} // volle Truhen vom Vortag gehen nicht verloren
 const werkStand=(s,art,q)=>Math.max(0,(s.n[q.k]||0)-(s[art].n[q.k]||0));
-const werkBereit=(s,art,L)=>L.some((q,i)=>!s[art].ok.includes(i)&&werkStand(s,art,q)>=q.z)||(!s[art].ok.includes('alle')&&L.every((q,i)=>s[art].ok.includes(i)));
-function werkHol(s,art,L,i){const o=s[art].ok;if(o.includes(i))return null;if(i==='alle'){if(!L.every((q,j)=>o.includes(j)))return null;const r=art==='tag'?TAGLOHN:WOCHENLOHN;o.push('alle');if(art==='tag')s.n.tage++;give(s,r);return r;}
-  const q=L[i];if(!q||werkStand(s,art,q)<q.z)return null;o.push(i);give(s,q.r);return q.r;}
-const loginBereit=s=>s.login.d!==tagKey();
-function loginHol(s){if(!loginBereit(s))return null;const r=KALENDER[s.login.nr%KALENDER.length];s.login.d=tagKey();s.login.nr++;give(s,r);return r;}
+// Tagesaufgaben: je 20 Punkte, nur was schon frei ist. Bei 20, 40, 60, 80 und 100 Punkten wartet eine Truhe
+const TAGSTUFEN=[20,40,60,80,100],tagListe=s=>TAGWERK.filter(q=>!q.ab||offen(s,q.ab)),tagPunkte=s=>Math.min(100,tagListe(s).filter(q=>werkStand(s,'tag',q)>=q.z).length*20);
+const tagBereit=s=>offen(s,'tag')&&TAGSTUFEN.some(z=>!s.tag.ok.includes(z)&&tagPunkte(s)>=z);
+function tagHol(s,z){if(!TAGLOHN[z]||!offen(s,'tag')||s.tag.ok.includes(z)||tagPunkte(s)<z)return null;s.tag.ok.push(z);if(z===100)s.n.tage++;const r=konkret(s,TAGLOHN[z]);give(s,r);return r;}
+const wochBereit=s=>offen(s,'woche')&&(WOCHENWERK.some((q,i)=>!s.woche.ok.includes(i)&&werkStand(s,'woche',q)>=q.z)||(!s.woche.ok.includes('alle')&&WOCHENWERK.every((q,i)=>s.woche.ok.includes(i))));
+function wochHol(s,i){const o=s.woche.ok;if(!offen(s,'woche')||o.includes(i))return null;let r;if(i==='alle'){if(!WOCHENWERK.every((q,j)=>o.includes(j)))return null;r=WOCHENLOHN;}else{const q=WOCHENWERK[i];if(!q||werkStand(s,'woche',q)<q.z)return null;r=q.r;}o.push(i);r=konkret(s,r);give(s,r);return r;}
+// Login-Kalender: 28 Tage, verpasste Tage verfallen nicht, danach von vorn
+const loginBereit=s=>offen(s,'kalender')&&s.login.d!==tagKey();
+function loginHol(s){if(!loginBereit(s))return null;const r=konkret(s,KALENDER[s.login.nr%KALENDER.length]);s.login.d=tagKey();s.login.nr++;give(s,r);return r;}
+
+/* ---------- Splitter und Wahl-Belohnungen ---------- */
+const SPLITTER=50; // so viele Splitter einer Fraktion ergeben einen zufälligen 5-Sterne-Helden dieser Fraktion, nie einen Secret
+const fuenfer=f=>Object.keys(HERO).filter(i=>HERO[i].r===3&&HERO[i].f===f);
+function splitterRuf(s,f){if(!(s.splitter[f]>=SPLITTER))return null;s.splitter[f]-=SPLITTER;s.n.pull++;return neuHeld(s,pick(fuenfer(f)),3);}
+// waehl = Belohnungen, bei denen man die Fraktion noch aussuchen darf: {k:'held'} oder {k:'splitter',n}. Sie bleiben liegen, bis man wählt
+function waehle(s,f){const w=s.waehl[0];if(!w||!FACTION[f])return null;s.waehl.shift();if(w.k==='splitter'){s.splitter[f]+=w.n;return{['s_'+f]:w.n};}return{held:neuHeld(s,pick(fuenfer(f)),3)};}
 
 /* ---------- Türme: endlos, jede Etage etwas schwerer ---------- */
 const turmStufe=l=>2+Math.round(l*1.7);
 function turmFoes(k,l){const n=turmStufe(l),F=Object.keys(FACTION),f=k==='alle'?F[(l-1)%5]:k,[M,B]=TURMVOLK[f];if(l%10===0)return[foe(B[(l/10-1)%2|0],n,0),foe(M[l%4],n,2),foe(M[(l+1)%4],n,4)];
   if(l%5===0){const H=Object.keys(HERO).filter(i=>HERO[i].r>0&&HERO[i].r<4&&(k==='alle'||HERO[i].f===k)),vorn=H.filter(i=>['tank','kaempfer'].includes(HERO[i].role)),hint=H.filter(i=>!vorn.includes(i)),w=(L,i)=>L[(l*3+i*5)%L.length],T=[w(vorn,0),w(vorn,1),w(hint,0),w(hint,1),w(hint,2)].slice(0,k==='alle'?5:4);return[...new Set(T)].map((id,i)=>foe(id,n,i,{k:.92}));}
   return Array.from({length:Math.min(5,3+(l>8)+(l>20))},(_,i)=>foe(M[(i+l)%4],n,i));}
-function turmLohn(s,k,l){const n=turmStufe(l),z=l%10===0,r={gold:Math.round(stageGold(n)*6),kristall:z?100:20};if(k==='alle')r.rolle=z?5:1;else r['r_'+k]=z?3:1;s.turm[k]++;s.n.turm++;give(s,r);return r;}
+const turmPerlen=(k,l)=>Math.round(k==='alle'?4+.2*l:2+.1*l),turmSplitter=l=>l%10===5?3:l%10===0?7:0;
+// Belohnung einer Etage ohne Teile, auch für die Vorschau. teil = ein Teil, mindestens Episch
+const TURMEXTRA={glut:{goldH:2},flut:{essH:2},wurzel:{schluessel:2},grab:{teil:1},licht:{kristall:30}};
+function turmGabe(k,l){const r={};if(k==='alle'){if(l%5===0){r.kristall=50;r.teil=1;}if(l%10===0)r.rolle=2;if(l%50===0)r.waehl=[{k:'held'}];}else if(l%5===0){r['s_'+k]=turmSplitter(l);if(l%10===0)r['r_'+k]=1;Object.assign(r,TURMEXTRA[k]);}return r;}
+function turmLohn(s,k,l){const n=turmStufe(l),m=k==='alle'?8:4,g=konkret(s,turmGabe(k,l)),r={...g,gold:(g.gold||0)+stageGold(n)*m,essenz:(g.essenz||0)+stageEss(n)*m,perlen:turmPerlen(k,l),items:[]};s.turm[k]++;s.n.turm++;give(s,r);if(r.teil)r.items.push(makeItem(s,{min:2,luck:.6}));r.items.forEach(i=>addItem(s,i));return r;}
 // Fraktionstürme: das stärkste Team dieser Fraktion tritt von selbst an
 function turmTeam(s,k){if(k==='alle')return s.team;const P={};for(const u in s.heroes)if(HERO[hid(u)].f===k)P[u]=heroStats(s,u).power;const L=Object.keys(P).sort((a,b)=>P[b]-P[a]).filter((u,i,a)=>a.findIndex(x=>hid(x)===hid(u))===i),vorn=L.filter(u=>['tank','kaempfer'].includes(HERO[hid(u)].role)).slice(0,2),rest=L.filter(u=>!vorn.includes(u)),T=[vorn[0]||null,vorn[1]||null,null,null,null];for(const i of[2,3,4,1,0])if(!T[i])T[i]=rest.shift()||null;return T;}
 
@@ -303,5 +336,5 @@ function besteTeile(s,id){const frei=s.items.filter(i=>!i.on||i.on===id),alt=gea
   for(const x of S0){let G=alt.filter(i=>!i.sec&&(!x||i.slot!==x.slot));if(x)G.push(x);for(let z=0;z<2;z++)for(const slot in SLOT){if(x&&x.slot===slot)continue;const R=G.filter(i=>i.slot!==slot);let b=G.find(i=>i.slot===slot)||null,v=b?kraft(G):-1;for(const i of frei)if(i.slot===slot&&!i.sec&&i!==b){const w=kraft([...R,i]);if(w>v){v=w;b=i;}}G=b?[...R,b]:R;}
     const v=kraft(G);if(v>bv){bv=v;best=G;}}return best;}
 function autoEquip(s,id){const alt=gearOf(s,id),neu=besteTeile(s,id);let c=0;for(const i of alt)if(!neu.includes(i))i.on=null;for(const i of neu)if(i.on!==id){i.on=id;c++;s.n.equip++;}return c;}
-function levelUp(s,id){const h=s.heroes[id],g=costGold(h.lv),e=costEss(h.lv);if(h.lv>=lvCap(h)||s.gold<g||s.essenz<e)return false;s.gold-=g;s.essenz-=e;h.lv++;s.n.lvl++;return true;}
+function levelUp(s,id){const h=s.heroes[id],g=costGold(h.lv),e=costEss(h.lv);if(h.lv>=lvCap(h)||gesperrt(h)||s.gold<g||s.essenz<e)return false;s.gold-=g;s.essenz-=e;h.ess=(h.ess||0)+e;h.lv++;s.n.lvl++;return true;}
 if(typeof module!=='undefined')module.exports={};
