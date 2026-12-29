@@ -231,10 +231,10 @@ html,body,#handy,#title,#ritual{background:#07070d}#handy{box-shadow:0 0 0 3px v
 /* Hintere Reihe: Schild über dem Kopf, damit die vordere Reihe es nicht verdeckt */
 .platz.hi:not(.frei){align-content:start}.platz.hi .ps{transform:translateY(-12px)}
 /* Heldenblatt: Bühne und Figur sind in jedem Reiter gleich groß */
-.sh:has(.hero){height:94dvh}.hero .big{height:264px;bottom:6px}
+.sh:has(.hero){height:94dvh}
 /* Niedrige Bildschirme (Handy mit Adressleiste): Auftrag und Truhe schmaler, damit der Kampf mehr Platz hat */
 .farm span{line-height:1.05;font-size:16px}
-@media(max-height:760px){.dock{gap:4px;padding:5px 6px}.dock .info{display:grid;gap:4px}.quest,.chest{border-width:7px;border-image-width:10px;min-height:0}.quest b{font-size:16px;line-height:1}.quest .gain,.chest .gain{gap:2px 9px;flex-wrap:nowrap}.dock .gain span{font-size:16px}.dock .btn.sm{min-height:34px;padding-block:0;font-size:16px}.dock .tru{width:42px;height:42px;margin:-5px 0 -5px -2px;background-size:126px 42px}.dock .tru.t1{background-position:-42px 0}.dock .tru.t2{background-position:-84px 0}.chest .small,.quest .small{font-size:14px;line-height:1.1}.pt .po{height:46px}.farm{top:88px}.farm span{font-size:14px}.farm .btn{min-height:34px;font-size:15px}#nav button{height:58px}#beute{top:26%}}
+@media(max-height:760px){.dock{gap:4px;padding:5px 6px}.dock .info{display:grid;gap:4px}.quest,.chest{border-width:7px;border-image-width:10px;min-height:0}.quest b{font-size:16px;line-height:1}.quest .gain,.chest .gain{gap:2px 9px;flex-wrap:nowrap}.dock .gain span{font-size:16px}.dock .btn.sm{min-height:34px;padding-block:0;font-size:16px}.dock .tru{margin:-8px -3px -8px -5px}.chest .small,.quest .small{font-size:14px;line-height:1.1}.pt .po{height:46px}.farm{top:88px}.farm span{font-size:14px}.farm .btn{min-height:34px;font-size:15px}#nav button{height:58px}#beute{top:26%}}
 .na.ein{line-height:1}
 /* Portal auf niedrigen Bildschirmen: Text weg, Schild flach, damit die Figur frei steht */
 @media(max-height:740px){.pb .pt1{display:none}.pw .banner .na.ein>div{font-size:16px;gap:2px 9px}.pw .banner .na.ein{padding:4px 16px 5px;bottom:0}.pw .banner .na.ein small{font-size:13px}}
@@ -267,10 +267,9 @@ html,body,#handy,#title,#ritual{background:#07070d}#handy{box-shadow:0 0 0 3px v
 .orden header h3{color:#fff;font-size:20px;line-height:1.1;text-shadow:var(--o);grid-column:2;min-width:0}.orden header h3:first-child{grid-column:1/3}.orden header .ic{width:28px;height:28px}
 .stand{display:contents}.stand>span{grid-column:1/-1;grid-row:2;display:flex;gap:3px}.stand i{flex:1;height:8px;background:rgba(10,8,20,.6);box-shadow:0 0 0 1px #0a0814}.stand i.an{background:#fff3c4;box-shadow:0 0 0 1px #0a0814,inset 0 -3px 0 rgba(120,70,20,.35)}.stand b{grid-column:3;grid-row:1;color:#fff;font-size:17px;text-shadow:var(--o)}
 .kc .fig,.kc .fig canvas{height:122px!important}.kc .fig{background:radial-gradient(ellipse 60% 48% at 50% 46%,var(--fd,#2a2050),transparent 100%)}.kc .anz{position:absolute;left:-3px;top:-3px;background:#0a0814;font-size:16px;line-height:1;padding:1px 5px 3px;box-shadow:0 0 0 2px var(--rc);z-index:1}
-.hero{height:392px}.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,6,16,.8),transparent 26% 74%,rgba(8,6,16,.75))}.hero .big{left:50%;bottom:0;width:300px;height:330px}
+.hero{height:clamp(370px,53dvh,470px)}.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,6,16,.8),transparent 26% 74%,rgba(8,6,16,.75))}.hero .big{left:0;bottom:0;width:100%;height:100%;transform:none}
 .hero .inf{left:0;right:0;top:9px;max-width:none;display:grid;justify-items:center;gap:3px;text-align:center;text-shadow:var(--o);pointer-events:none}.hero .inf h2{color:var(--fc)}
-.hero .an{position:absolute;bottom:26px;display:grid;gap:8px;width:62px;z-index:1}.hero .an.lks{left:8px}.hero .an.rts{right:8px}.hero .an .item{width:62px;height:62px;min-height:0}.hero .an .item img.s{width:40px;height:40px}
-@media(max-height:720px){.hero{height:286px}.hero .big{height:226px}}
+.hero .an{position:absolute;bottom:9px;display:flex;gap:6px;z-index:1}.hero .an.lks{left:8px}.hero .an.rts{right:8px}.hero .an .item{width:62px;height:62px;min-height:0}.hero .an .item img.s{width:40px;height:40px}
 .kc.lock .ro2{color:#8d84b4}
 .platz .ps,.platz.hi .ps{position:absolute;left:50%;top:calc(104px + 19*var(--u,1.33px));transform:translateX(-50%);padding:3px 5px 4px;white-space:nowrap}
 @media(max-width:379px){.stats{font-size:15px}.stats .mut{white-space:nowrap}.platz em{font-size:13px;gap:2px}}
@@ -281,7 +280,7 @@ html,body,#handy,#title,#ritual{background:#07070d}#handy{box-shadow:0 0 0 3px v
 .item img.s,.li .item img.s,.hero .an .item img.s,.gear img.s{width:48px;height:48px;max-width:none;image-rendering:pixelated}.pad>.row>.item img.s{width:96px!important;height:96px!important}.pad>.row>.item{width:112px!important}
 .rgr,.kal .rgr{width:48px;height:48px;image-rendering:pixelated}#beute img{width:48px;height:48px;margin:-8px 0}
 .seite img{width:48px!important;height:48px!important;image-rendering:pixelated}.seite button{width:52px!important;min-height:52px!important;padding:0}
-.tru{width:48px;height:48px;margin:-2px;background-size:144px 48px;image-rendering:pixelated}.tru.t1{background-position:-48px 0}.tru.t2{background-position:-96px 0}.tru.gr{width:96px;height:96px;background-size:288px 96px;background-position:-192px 0}
+.tru{--t:calc(48px*var(--e,1));width:var(--t);height:var(--t);margin:-2px;background-size:300% 100%;image-rendering:pixelated}.tru.t1{background-position:50% 0}.tru.t2{background-position:100% 0}.tru.gr{--t:calc(96px*var(--e,1));background-position:100% 0}
 .pk .btn img.ic{width:24px!important;height:24px!important;margin:-4px 0!important}
 /* Karten: drei Bänder in der Farbe der Fraktion, Podest, Level oben links und Name bleiben */
 .mini.gr3 .k{background:linear-gradient(#0c0a1a 0 36%,color-mix(in srgb,var(--fb) 42%,#0c0a1a) 36% 66%,color-mix(in srgb,var(--fb) 75%,#0c0a1a) 66%)}

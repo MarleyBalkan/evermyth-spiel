@@ -33,7 +33,7 @@ function rohbild(id,b,fr){const s=SHEET[id],st=fr&&fr[0]==='i'?+fr.slice(1):-1;i
   if(b&&f){const hx=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16));if(b===5){const d=g.getImageData(0,0,c.width,c.height),a=d.data,R=EWIG[f].map(hx),W=c.width,H=c.height,al=new Uint8Array(W*H);
       for(let i=0;i<W*H;i++){const o=i*4;if(a[o+3]<128)continue;al[i]=1;const L=(a[o]*.3+a[o+1]*.59+a[o+2]*.11)/255;if(L<.06)continue;const mx=Math.max(a[o],a[o+1],a[o+2]),sat=(mx-Math.min(a[o],a[o+1],a[o+2]))/mx,q=Math.min(2.999,Math.pow(L,.85)*3.2),n=q|0,t=q-n,m=.42+.34*(1-sat)*(L<.75?1:.4);for(let j=0;j<3;j++)a[o+j]=a[o+j]*(1-m)+(R[n][j]*(1-t)+R[n+1][j]*t)*m;}
       const[h1,h2]=LICHT[f].map(hx);for(const[C,ring]of[[h1,1],[h2,2]]){const neu=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(al[i])continue;if((x&&al[i-1]===ring)||(x<W-1&&al[i+1]===ring)||(y&&al[i-W]===ring)||(y<H-1&&al[i+W]===ring))neu.push(i);}for(const i of neu){al[i]=ring+1;const o=i*4;a[o]=C[0];a[o+1]=C[1];a[o+2]=C[2];a[o+3]=ring===1?255:120;}}g.putImageData(d,0,0);}
-    if((!fr||st>=0&&st<6)&&F.au){const[h,m]=LICHT[f];for(const[x,y0]of F.au){const y=y0-(st>=0&&!F.s?HEB[st]:0);g.fillStyle=m;g.globalAlpha=.55;g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);g.globalAlpha=1;g.fillStyle=h;g.fillRect(x,y,1,1);}}}
+    if((!fr||st>=0&&st<8)&&F.au){const[h,m]=LICHT[f];for(const[x,y0]of F.au){const y=y0-(st>=0&&!F.s?HEB[st]:0);g.fillStyle=m;g.globalAlpha=.55;g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);g.globalAlpha=1;g.fillStyle=h;g.fillRect(x,y,1,1);}}}
   roh.set(k,c);return c;}
 /* Bewegung wie in alten Rollenspielen (27.12.2026, Liste mit 16 Wünschen): nur gemalte Einzelbilder, jedes steht einen Moment, nichts wird verformt oder überblendet.
    Je Bild: [ab wann 0..1, Name, vor, hoch], vor und hoch in ganzen Figurenpixeln. Fehlt ein Bild, nimmt ERSATZ das nächstbeste. */
@@ -42,12 +42,12 @@ const BILDER={
   ult:[[0,'steh',0,0],[.07,'z1',-1,0],[.17,'aus',-3,0],[.31,'aus',-2,6],[.37,'aus',-1,12],[.43,'ulti',3,7],[.48,'ulti',8,0],[.68,'ulti',6,0],[.79,'z3',3,0],[.9,'steh',0,0]],
   hit:[[0,'treff',-4,0],[.3,'treff',-3,0],[.6,'treff',-1,0],[.8,'steh',0,0]],
   die:[[0,'treff',-3,1],[.14,'treff',-6,3],[.28,'treff',-8,1],[.4,'treff',-9,0]]};
-const ERSATZ={z1:['aus'],aus:['z1'],z2:['hieb'],hieb:['aus'],z3:['hieb'],ulti:['hieb','aus'],treff:[],l2:['l1'],l3:['l1']};
-const HEB=[0,1,2,2,1,0,2,1]; // Standbilder aus stand.py: so weit hebt sich der Körper, 6 und 7 mit geschlossenen Augen
-function bildplan(an,t,F,ph=t){const p=F.p||{},da=n=>n==='steh'||p[n]?n:(ERSATZ[n]||[]).find(k=>p[k])||'steh',B=F.boss?.6:1,nr=((Math.floor(ph*6)%6)+6)%6,s=F.s?[3,4,5,5,4,3][nr]:0;t=Math.max(0,t);
-  if(an==='run'){const q=Math.floor((t%1)*4)&3;return p.l1?[da(['l1','l3','l2','l3'][q]),0,s+(q&1)]:['steh',0,s+[0,2,3,1][q]];}
+const ERSATZ={z1:['aus'],aus:['z1'],z2:['hieb'],hieb:['aus'],z3:['hieb'],ulti:['hieb','aus'],treff:[],l2:['l1'],l3:['l1'],l4:['l3','l1']};
+const HEB=[0,0,1,1,2,2,1,1,1]; // Standbilder aus stand.py (8 Bilder je Atemzug): so weit hebt sich der Kopf, 8 ist Bild 3 mit geschlossenen Augen
+function bildplan(an,t,F,ph=t){const p=F.p||{},da=n=>n==='steh'||p[n]?n:(ERSATZ[n]||[]).find(k=>p[k])||'steh',B=F.boss?.6:1,nr=((Math.floor(ph*8)%8)+8)%8,s=F.s?[3,4,4,5,5,4,4,3][nr]:0;t=Math.max(0,t);
+  if(an==='run'){const q=Math.floor((t%1)*4)&3;return p.l1?[da(['l1','l3','l2','l4'][q]),0,s+(q&1)]:['steh',0,s+[0,2,3,1][q]];}
   const L=BILDER[an];if(L){let r=L[0];for(const e of L)if(t>=e[0])r=e;return[da(r[1]),Math.round(r[2]*B),s+Math.round(r[3]*B)];}
-  return[Math.floor(uhr/1.8)%3===2&&nr===3?'i6':'i'+nr,0,s];}
+  return[Math.floor(uhr/1.8)%3===2&&nr===3?'i8':'i'+nr,0,s];}
 // Fertiges Bild in Originalgröße (vergrößert wird erst beim Zeichnen). weg = 0..7: so weit ist die Figur schon in Pixel zerfallen
 const fertig=new Map();
 function fassung(id,n,white,b=0,weg=0){if(n==='steh')n=null;if(n&&n[0]==='i'){if(!SHEET[id].st)n=null;}if(!white&&!weg)return rohbild(id,b,n);const k=id+b+(n||'')+(white?'w':'')+weg;let c=fertig.get(k);if(c){fertig.delete(k);fertig.set(k,c);return c;}
