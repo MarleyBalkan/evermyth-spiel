@@ -175,8 +175,10 @@ const teamPower=s=>{const b=teamBonus(s).s;return s.team.filter(Boolean).reduce(
 // Die Gegner ab Stufe 51 rechnen mit Siegeln und einem Wächter. WARTEN = Stellschraube für alle Stufen ab 51 (1 = wie geplant)
 // Bis Stufe 50 etwas flacher, danach noch etwas flacher: gemessen mit test/balance.js (Zahlen in UEBERGABE.md)
 const WARTEN=1,foeMul=n=>Math.pow(1.067,Math.min(n,50)-1)*Math.pow(1.072,Math.max(0,n-50))*(1+Math.min(n,60)*.12+Math.max(0,Math.min(n,60)-8)*.08)*(n>50?WARTEN:1);
-function foe(id,n,slot,o={}){const M=MOB[id]||{...HERO[id]},R=ROLE[M.role],m=foeMul(n)*(o.k||1),B=M.boss;
-  return{id,name:M.name,f:M.f,role:M.role,boss:!!B,skill:M.skill||(HERO[id]&&HERO[id].skill),ops:M.ops||(HERO[id]&&HERO[id].ops)||null,slot,
+// Die Eigenheiten machen ein Team rund 10,5 % stärker (gemessen auf den Stufen 12 bis 110). Gegner ohne Eigenheit bekommen dasselbe dazu. Geprüft mit je 12 Läufen über 60 Tage: vorher Stufe 105,2, jetzt 104,8
+const EIGK=.105;
+function foe(id,n,slot,o={}){const M=MOB[id]||{...HERO[id]},R=ROLE[M.role],m=foeMul(n)*(o.k||1)*(MOB[id]||!HERO[id]?.eig?1+EIGK*Math.min(1,n/10):1),B=M.boss;
+  return{id,name:M.name,f:M.f,role:M.role,boss:!!B,skill:M.skill||(HERO[id]&&HERO[id].skill),ops:M.ops||(HERO[id]&&HERO[id].ops)||null,eig:B?null:HERO[id]?.eig,slot,
     hp:Math.round(BASE.hp*.52*m*R.hp*(B?5.2:1)*(o.hp||1)),atk:Math.round(BASE.atk*.56*m*R.atk*(B?1.55:1)*(o.atk||1)),def:Math.round(BASE.def*.8*m*R.def),spd:Math.round(92*R.spd),crit:.05,cd:1.5,ls:0,thorns:0,dr:0,healp:0,shieldp:0,en0:0,enp:B?.1:-.15,dot:0,keys:{}};}
 function stageFoes(n){return volk(REGION[Math.floor((n-1)/10)%10],(n-1)%10,n,zyklusKraft(n));}
 function volk(R,i,n,kr){
@@ -309,24 +311,36 @@ const ULTT=.45,rate=(B,u)=>(u.spd/100)*(1+B.has(u,'haste'))*(1-(B.has(u,'slow')|
 // Plätze: 0,1 vorn · 2,3,4 hinten
 class Battle{
   constructor(heroes,foes,o={}){this.u=[];this.t=0;this.over=null;this.ev=[];this.limit=o.limit||90;this.dealt=0;this.auto=true;this.wait=o.wait??.9;this.stat={ein:0,einAdv:0,aus:0,ausAdv:0,heil:0};
+    this.still=0;this.wirft=null;this.brand=[0,0];this.schlag=[{n:0},{n:0}];this.warte=[0,0];this.nacht=[0,0];this.geist=[];this.uhren=[]; // für die Eigenheiten (EIG)
     if(heroes.w)this.w={...heroes.w,side:0,en:35,out:0,healed:0,healp:0,dot:0,keys:{},atk:heroes.reduce((a,h)=>a+h.atk,0)/(heroes.length||1)};
     heroes.forEach(h=>this.u.push(this.unit(h,0)));foes.forEach(f=>this.u.push(this.unit(f,1)));
     for(const u of this.u){if(u.keys.i_orakel){u.en=100;this.ev.push({e:'sec',u,k:'orakel'});}if(u.f==='flut'&&!u.boss)u.sh+=u.max*GABE.flut[u.gab||0];if(u.s0)u.sh+=u.max*u.s0;if(u.keys.opener){u.sh+=u.max*.25;this.st(u,{k:'taunt',t:4});}}}
-  unit(d,side){return{...d,side,max:d.hp,cur:d.hp,en:Math.min(90,d.en0||0),cdw:Math.random()*.5+.35,sh:0,st:[],dead:false,hits:0,out:0,healed:0,tick:1,...(d.kr?.length?{thorns:(d.thorns||0)+(d.kr.includes('dornen')?.12:0),kt:Object.fromEntries(d.kr.filter(k=>KRAFT[k].alle).map((k,i)=>[k,KRAFT[k].alle*.6+i*2])),kw:{}}:{})};}
+  unit(d,side){return{...d,side,max:d.hp,cur:d.hp,en:Math.min(90,d.en0||0),cdw:Math.random()*.5+.35,sh:0,st:[],dead:false,hits:0,out:0,healed:0,tick:1,e:{},...(d.kr?.length?{thorns:(d.thorns||0)+(d.kr.includes('dornen')?.12:0),kt:Object.fromEntries(d.kr.filter(k=>KRAFT[k].alle).map((k,i)=>[k,KRAFT[k].alle*.6+i*2])),kw:{}}:{})};}
   has(u,k){let v=0;for(const s of u.st)if(s.k===k)v=Math.max(v,s.v||1);return v;}
-  st(u,e,src){if(u.dead)return;if(e.k==='stun'&&u.side===0){if(this.t<(u.wach||0))return;u.wach=this.t+e.t+3;} // Nach jeder Betäubung ist ein Held 3 Sekunden sicher, so ist nie ein ganzes Team dauerhaft handlungsunfähig
+  st(u,e,src){if(u.dead||u.weg>0)return;if(e.k==='stun'&&u.wachsam)return;if(e.k==='stun'&&u.side===0){if(this.t<(u.wach||0))return;u.wach=this.t+e.t+3;} // Nach jeder Betäubung ist ein Held 3 Sekunden sicher, so ist nie ein ganzes Team dauerhaft handlungsunfähig
     if(e.k==='stun'&&(u.boss)){e={...e,t:e.t*.4};}const o=u.st.find(s=>s.k===e.k&&(e.k!=='poison'||s.n>=5));const x={...e,dps:e.m&&src?src.atk*e.m*(1+(src.dot||0)):0,src};
     if(o&&e.k!=='poison'){o.t=Math.max(o.t,e.t);o.dps=Math.max(o.dps||0,x.dps);o.v=Math.max(o.v||0,e.v||0);}else if(e.k==='poison'){if(u.st.filter(s=>s.k==='poison').length<5)u.st.push(x);}else u.st.push(x);
     this.ev.push({e:'status',u,k:e.k});}
-  al(s){return this.u.filter(u=>u.side===s&&!u.dead);}
+  lebt(s){return this.u.filter(u=>u.side===s&&!u.dead);}
+  al(s){return this.u.filter(u=>u.side===s&&!u.dead&&!(u.weg>0));} // weg = eingesperrt: kein Ziel und handelt nicht
+  // Auslöser der Eigenheiten. eh = Schlag, ew = fester Schaden, eheil = Heilung aus einer Eigenheit (löst keine weitere aus), nach = etwas später, auf = steht wieder auf
+  ruf(u,w,z){const E=u.eig&&EIG[u.id];return E&&E[w]&&(!u.dead||E.tot||w==='selbst')?E[w](this,u,z):undefined;}
+  zeig(u,k,o={}){this.ev.push({e:'eig',u,k,...o});}
+  eh(u,b,m,o={}){if(this.over)return 0;this.still++;const d=this.hit(u,b,m,{...o,eig:1});this.still--;return d;}
+  ew(a,b,d,leise){if(this.over)return;this.still++;this.hurt(b,d,a,{eig:1,quiet:leise});this.still--;}
+  eheil(a,b,v,leise){this.still++;this.heal(a,b,v,leise);this.still--;}
+  nach(t,f){this.uhren.push({t,f});}
+  auf(d,hp){d.dead=false;d.cur=d.max*hp;d.en=0;d.cdw=1;d.st=[];d.weg=0;this.ev.push({e:'revive',u:d});}
+  gefallen(b,a){const eig=this.still>0;this.ruf(b,'selbst',{a,eig});for(const x of this.u.slice())if(x!==b&&x.eig)this.ruf(x,x.side===b.side?'freund':'feind',{b,a,eig});}
+  geister(dt){for(const g of this.geist){g.t-=dt;g.cdw-=dt;if(g.cdw>0||g.t<=0)continue;g.cdw+=g.alle;const a=g.a,h=a.role==='heiler'&&schwach(this.al(a.side).filter(x=>x.cur<x.max*.85));if(h){this.ev.push({e:'geist',u:g.u,g,b:h,heal:1});this.eheil(a,h,a.atk*.7);continue;}const b=this.target(a);if(!b)continue;this.ev.push({e:'geist',u:g.u,g,b});const d=this.eh(a,b,g.m);g.u.out+=d;if(g.heil)this.eheil(g.u,g.u,g.u.max*g.heil,1);}if(this.geist.some(g=>g.t<=0))this.geist=this.geist.filter(g=>g.t>0);}
   front(s){const a=this.al(s),t=a.filter(u=>this.has(u,'taunt'));if(t.length)return t;const f=a.filter(u=>u.slot<2);return f.length?f:a;}
   target(u){const F=this.front(1-u.side);if(u.role==='schuetze'&&!F.some(x=>this.has(x,'taunt'))&&u.side===0){const a=this.al(1-u.side);return a.reduce((m,x)=>x.cur<m.cur?x:m,a[0]);}return F.reduce((m,x)=>Math.abs(x.slot%2-u.slot%2)<Math.abs(m.slot%2-u.slot%2)?x:m,F[0]);}
-  hit(a,b,m,o={}){if(!b||b.dead||a.dead)return 0;
-    let atk=a.atk*(1+this.has(a,'atkup')*1-this.has(a,'atkdown')*1);let df=b.def*(1+this.has(b,'defup')-this.has(b,'defdown'));
+  hit(a,b,m,o={}){if(!b||b.dead||a.dead||b.weg>0)return 0;const frei=!o.eig&&!this.still;if(frei&&a.eig){const z={b,m,ulti:this.wirft?.u===a&&!this.wirft.kraft};this.ruf(a,'trifft',z);m=z.m;}
+    let atk=a.atk*(1+this.has(a,'atkup')*1-this.has(a,'atkdown')*1+(a.mehr||0));let df=b.def*(1+this.has(b,'defup')-this.has(b,'defdown'));
     let d=atk*m*(1-df/(df+atk*2.6))*(.93+Math.random()*.14);const crit=Math.random()<a.crit+(o.crit||0);if(crit)d*=a.cd;
-    if(FACTION[a.f].beats===b.f)d*=1+VORTEIL;if(a.keys.rage&&a.cur<a.max*.5)d*=1.4;if(a.keys.execute&&b.cur<b.max*.35)d*=1.6;if(a.bj&&b.boss)d*=1+a.bj;if(a.ex&&b.cur<b.max*.35)d*=1+a.ex;if(a.es&&b.cur>b.max*.8)d*=1+a.es;d*=1-Math.min(.6,b.dr);
+    if(FACTION[a.f].beats===b.f)d*=1+VORTEIL;if(a.keys.rage&&a.cur<a.max*.5)d*=1.4;if(a.keys.execute&&b.cur<b.max*.35)d*=1.6;if(a.bj&&b.boss)d*=1+a.bj;if(a.ex&&b.cur<b.max*.35)d*=1+a.ex;if(a.es&&b.cur>b.max*.8)d*=1+a.es;d*=(1-Math.min(.6,b.dr))*(1-(b.haut||0));
     const g=!b.keys.guard&&this.al(b.side).find(x=>x.keys.guard&&x!==b);if(g){this.hurt(g,d*.2,a,{quiet:1});d*=.8;}
-    this.hurt(b,d,a,{crit,adv:FACTION[a.f].beats===b.f});
+    if(this.hurt(b,d,a,{crit,adv:FACTION[a.f].beats===b.f,eig:o.eig,flaeche:o.to==='all'||o.to==='front'||o.to==='back'})===0)return 0;if(frei)this.ruf(a,'traf',{b,d,crit});if(o.eig)return d;
     const ls=a.ls+(o.drain||0);if(ls>0)this.heal(a,a,d*ls,1);
     if(b.thorns&&!o.th&&!b.dead)this.hurt(a,d*b.thorns,b,{quiet:1});
     if(crit&&a.keys.critenergy)this.energy(a,12);
@@ -335,12 +349,14 @@ class Battle{
     if(o.add)this.st(b,o.add,a);
     if(b.keys.retaliate&&++b.hits%5===0)this.st(a,{k:'stun',t:1},b);
     return d;}
-  hurt(b,d,a,o={}){if(b.dead||b.unv>0)return;d=b.gott?1:Math.max(1,d);const raw=d;if(b.sh>0){const q=Math.min(b.sh,d);b.sh-=q;d-=q;}b.cur-=d;if(a){a.out+=raw;if(a.side===0)this.dealt+=raw;}const S1=this.stat;if(b.side===0){S1.ein+=raw;if(o.adv)S1.einAdv+=raw;}else{S1.aus+=raw;if(o.adv)S1.ausAdv+=raw;}
+  hurt(b,d,a,o={}){if(b.dead||b.unv>0||b.weg>0)return;
+    if(!o.eig&&!this.still&&!o.quiet&&a&&a.side!==b.side){const z={b,d,a,dot:o.dot,flaeche:o.flaeche};if(this.ruf(b,'treffer',z))return 0;for(const x of this.al(b.side))if(x!==b&&this.ruf(x,'mit',z))return 0;d=z.d;}
+    d=b.gott?1:Math.max(1,d);const raw=d;if(b.sh>0){const q=Math.min(b.sh,d);b.sh-=q;d-=q;}b.cur-=d;if(a){a.out+=raw;if(a.side===0)this.dealt+=raw;}const S1=this.stat;if(b.side===0){S1.ein+=raw;if(o.adv)S1.einAdv+=raw;}else{S1.aus+=raw;if(o.adv)S1.ausAdv+=raw;}
     if(b.phasen?.length&&b.cur<=b.max*b.phasen[0][0]){const[p,k]=b.phasen.shift();b.cur=b.max*p;b.unv=1.8;b.st=[];this.phase(b,k);}
-    this.energy(b,Math.min(12,raw/b.max*45));this.ev.push({e:'dmg',u:b,a,v:raw,crit:o.crit,adv:o.adv,dot:o.dot,quiet:o.quiet});
+    this.energy(b,Math.min(12,raw/b.max*45));this.ev.push({e:'dmg',u:b,a,v:raw,crit:o.crit,adv:o.adv,dot:o.dot,quiet:o.quiet,eig:o.eig});if(!o.eig&&!this.still)for(const x of this.al(1-b.side))this.ruf(x,'gegner',{b,d:raw});if(b.dead)return;
     if(b.cur<=0){if(b.keys.i_mantel&&!b.mantel){b.mantel=1;b.cur=1;b.unv=3;this.ev.push({e:'sec',u:b,k:'mantel'});return;}if(b.keys.undying&&!b.used){b.used=1;b.cur=b.max*.3;this.ev.push({e:'text',u:b,s:'Unsterblich!'});return;}
-      b.cur=0;b.dead=true;b.totT=this.t;b.st=[];b.sh=0;this.ev.push({e:'die',u:b});if(b.fuehrer)this.al(b.side).forEach(x=>{x.dead=true;x.cur=0;x.st=[];this.ev.push({e:'die',u:x});});if(b.keys.lastlight)this.al(b.side).forEach(x=>this.heal(b,x,x.max*.4));}}
-  heal(a,b,v,quiet){if(b.dead)return;v*=1+(a.healp||0);const n=Math.min(v,b.max-b.cur);b.cur+=n;a.healed+=n;if(b.side===0)this.stat.heil+=n;if(a.keys.overheal&&v>n)b.sh=Math.min(b.max*.3,b.sh+(v-n));if(!quiet||n>b.max*.04)this.ev.push({e:'heal',u:b,v});}
+      b.cur=0;b.dead=true;b.totT=this.t;b.st=[];b.sh=0;b.pilz=null;b.bluete=0;this.ev.push({e:'die',u:b});if(b.fuehrer)this.lebt(b.side).forEach(x=>{x.dead=true;x.cur=0;x.st=[];this.ev.push({e:'die',u:x});});if(b.keys.lastlight)this.al(b.side).forEach(x=>this.heal(b,x,x.max*.4));this.gefallen(b,a);}}
+  heal(a,b,v,quiet){if(b.dead||this.nacht[b.side])return;v*=1+(a.healp||0);const n=Math.min(v,b.max-b.cur);b.cur+=n;a.healed+=n;if(b.side===0)this.stat.heil+=n;if(a.keys.overheal&&v>n)b.sh=Math.min(b.max*.3,b.sh+(v-n));if(!quiet||n>b.max*.04)this.ev.push({e:'heal',u:b,v});if(a!==b||!quiet)if(a.eig&&!this.still)this.ruf(a,'heilung',{b,n,v});}
   energy(u,v){if(!u.dead&&u.en<100)u.en=Math.min(100,u.en+v*(1+u.enp));}
   who(u,o){const E=this.al(1-u.side),A=this.al(u.side);switch(o.to){case'all':return E;case'front':{const f=E.filter(x=>x.slot<2);return f.length?f:E;}case'back':{const f=E.filter(x=>x.slot>1);return f.length?f:E;}
     case'rand':return Array.from({length:o.n||1},()=>pick(E));case'weak':return[E.reduce((m,x)=>x.cur<m.cur?x:m,E[0])];case'first':return Array(o.n||1).fill(this.target(u));
@@ -354,7 +370,7 @@ class Battle{
       if(o.op==='energie')A.forEach(b=>this.energy(b,o.v*w.k));
       if(o.op==='gift')E.forEach(b=>this.st(b,{k:'poison',t:o.t,m:o.v*w.k},w));
       if(o.op==='dmg')E.forEach(b=>this.hurt(b,w.atk*o.v*w.k*(1-b.def/(b.def+w.atk*2.6))*(.93+Math.random()*.14),w));}}
-  cast(u){if(u.dead||u.en<100||this.over)return;u.en=0;if(u.side===0&&!u.echoing)this.laden(WLADEN.ulti);const erst=u.keys.i_spiegel&&!u.spiegel;if(erst)u.spiegel=1;this.ev.push({e:'cast',u,s:u.skill});const k=u.pow||1,lang=1+(k-1)*.5;
+  cast(u){if(u.dead||u.en<100||this.over)return;u.en=0;const vorher=this.wirft;this.wirft={u};if(u.side===0&&!u.echoing)this.laden(WLADEN.ulti);const erst=u.keys.i_spiegel&&!u.spiegel;if(erst)u.spiegel=1;this.ev.push({e:'cast',u,s:u.skill});const k=u.pow||1,lang=1+(k-1)*.5;
     for(const o of u.ops){if(!this.al(1-u.side).length)break;
       if(o.op==='dmg')this.who(u,o).forEach(b=>this.hit(u,b,o.m*k,o));
       if(o.op==='heal')this.who(u,o).forEach(b=>this.heal(u,b,u.atk*o.m*k));
@@ -363,20 +379,24 @@ class Battle{
       if(o.op==='buff')this.who(u,o).forEach(b=>this.st(b,{k:o.k,t:o.t*lang,v:o.v,m:o.m},u));
       if(o.op==='taunt')this.st(u,{k:'taunt',t:o.t*lang});
       if(o.op==='energy')this.al(u.side).forEach(b=>b!==u&&this.energy(b,o.v));
-      if(o.op==='revive'){const d=this.u.find(x=>x.side===u.side&&x.dead);if(d){d.dead=false;d.cur=d.max*o.hp;d.en=0;d.cdw=1;this.ev.push({e:'revive',u:d});}else this.al(1-u.side).forEach(b=>this.hit(u,b,o.m*k));}}
+      if(o.op==='revive'){const d=this.u.find(x=>x.side===u.side&&x.dead);if(d)this.auf(d,o.hp);else this.al(1-u.side).forEach(b=>this.hit(u,b,o.m*k));}}
+    this.wirft=vorher;if(!this.still)this.ruf(u,'ulti');
     if(u.aw>=5)this.energy(u,30);
     if(u.keys.haste)this.al(u.side).forEach(b=>this.st(b,{k:'haste',t:5,v:.2}));
     // Der Spiegelsplitter wiederholt die erste Ulti sicher. Das Echo des Zeitwebers kommt dann nicht noch dazu
     if(erst){if(this.al(1-u.side).length){u.echoing=1;u.en=100;this.ev.push({e:'sec',u,k:'spiegel'});this.cast(u);u.echoing=0;}}
     else if(u.keys.echo&&!u.echoing&&Math.random()<.3){u.echoing=1;u.en=100;this.ev.push({e:'text',u,s:'Echo!'});this.cast(u);u.echoing=0;}}
   // Neue Einheiten mitten im Kampf, höchstens fünf je Seite
-  rufe(u,n,hp){const da=new Set(this.al(u.side).map(x=>x.slot));for(const p of[1,3,2,4])if(n>0&&!da.has(p)){const x=this.unit(foe(u.helfer,u.st0,p,{hp,k:.9}),u.side);x.neuT=0;this.u=this.u.filter(q=>!(q.side===u.side&&q.dead&&q.slot===p));this.u.push(x);this.ev.push({e:'da',u:x});n--;}}
+  rufe(u,n,hp){const da=new Set(this.lebt(u.side).map(x=>x.slot));for(const p of[1,3,2,4])if(n>0&&!da.has(p)){const x=this.unit(foe(u.helfer,u.st0,p,{hp,k:.9}),u.side);x.neuT=0;this.u=this.u.filter(q=>!(q.side===u.side&&q.dead&&q.slot===p));this.u.push(x);this.ev.push({e:'da',u:x});n--;}}
   phase(u,k){this.ev.push({e:'phase',u,n:k});u.phase=k;if(k===2)this.rufe(u,3,.6);if(k===3){u.spd*=1.3;u.kr=['herzschlag'];u.kt={herzschlag:2.5};u.kw={};}}
   // Fähigkeiten aus KRAFT: laufen auf eigener Uhr, starke kündigen sich an
-  kraft(u,dt){for(const k in u.kt){const K=KRAFT[k];u.kt[k]-=dt;if(u.kt[k]>0)continue;if(K.warn&&!u.kw[k]){u.kw[k]=1;u.kt[k]=K.warn;this.ev.push({e:'warn',u,k,t:K.warn});continue;}u.kw[k]=0;u.kt[k]=K.alle;this.ev.push({e:'kraft',u,k});KRAFTF[k](this,u);if(this.over||u.dead)return;}}
-  step(dt){if(this.over)return;if(this.wait>0){this.wait-=dt;return;}this.t+=dt;if(this.w)this.wache(dt);const rage=this.t>45?1+(this.t-45)*.05:1;
-    for(const u of this.u){if(u.dead)continue;if(u.unv>0)u.unv-=dt;
-      u.tick-=dt;if(u.tick<=0){u.tick+=1;let dot=0,src=null,hot=0;for(const s of u.st){if(s.k==='burn'||s.k==='poison'){dot+=s.dps;src=s.src;}if(s.k==='hot')hot+=s.dps;}
+  kraft(u,dt){for(const k in u.kt){const K=KRAFT[k];u.kt[k]-=dt;if(u.kt[k]>0)continue;if(K.warn&&!u.kw[k]){u.kw[k]=1;u.kt[k]=K.warn;this.ev.push({e:'warn',u,k,t:K.warn});continue;}u.kw[k]=0;u.kt[k]=K.alle;this.ev.push({e:'kraft',u,k});if(K.warn)this.wirft={u,kraft:1};KRAFTF[k](this,u);if(K.warn)this.wirft=null;if(this.over||u.dead)return;}}
+  aus(s){return!this.warte[s]&&!this.u.some(u=>u.side===s&&!u.dead);}
+  step(dt){if(this.over)return;if(this.wait>0){this.wait-=dt;return;}this.t+=dt;if(!this.los){this.los=1;for(const u of this.u.slice())if(!u.dead)this.ruf(u,'start');}if(this.w)this.wache(dt);
+    if(this.uhren.length){const L=this.uhren;this.uhren=[];for(const x of L)if((x.t-=dt)<=0){if(!this.over)x.f();}else this.uhren.push(x);}if(this.geist.length)this.geister(dt);
+    const rage=this.t>45?1+(this.t-45)*.05:1;
+    for(const u of this.u){if(u.dead)continue;if(u.unv>0)u.unv-=dt;if(u.blase>0)u.blase-=dt;if(u.weg>0){u.weg-=dt;continue;}if(u.eig){this.ruf(u,'takt',dt);if(u.dead)continue;}
+      u.tick-=dt;if(u.tick<=0){u.tick+=1;let dot=0,src=null,hot=0;for(const s of u.st){if(s.k==='burn'||s.k==='poison'){dot+=s.dps;src=s.src;if(s.k==='burn')this.brand[u.side]++;}if(s.k==='hot'){hot+=s.dps;if(s.src?.eig&&!this.nacht[u.side])this.ruf(s.src,'heilung',{b:u,n:0});}}
         if(u.f==='wurzel'&&!u.boss)hot+=u.max*GABE.wurzel[u.gab||0];if(hot)this.heal(u,u,hot,hot<u.max*.02);if(dot){this.hurt(u,dot,src,{dot:1});if(u.dead)continue;}}
       for(const s of u.st)s.t-=dt;if(u.st.some(s=>s.t<=0))u.st=u.st.filter(s=>s.t>0);
       if(this.has(u,'stun'))continue;if(u.kt)this.kraft(u,dt);if(u.dead)continue;
@@ -384,11 +404,115 @@ class Battle{
       u.cdw-=dt*(u.spd/100)*(1+this.has(u,'haste'))*(1-(this.has(u,'slow')||0));
       if(u.cdw<=0){u.cdw+=1.55;const b=u.role==='heiler'&&u.side===0&&this.al(0).some(x=>x.cur<x.max*.85)?null:this.target(u);
         if(!b&&u.role==='heiler'){const w=this.who(u,{to:'low'})[0];this.ev.push({e:'atk',u,b:w,heal:1});this.laden(WLADEN.schlag);this.heal(u,w,u.atk*.7);this.energy(u,20);continue;}
-        if(!b)continue;this.ev.push({e:'atk',u,b});if(u.side===0)this.laden(WLADEN.schlag);if(u.keys.i_mond&&(u.na=(u.na||0)+1)%10===0){this.ev.push({e:'sec',u,k:'mond'});this.al(1-u.side).forEach(x=>this.hit(u,x,1));}else this.hit(u,b,(u.side?rage:1));this.energy(u,20);
+        if(!b)continue;this.ev.push({e:'atk',u,b});const z={b,m:u.side?rage:1,crit:0,mal:1};this.ruf(u,'angriff',z);const sl=this.schlag[u.side];sl.n++;sl.b=b;if(u.side===0)this.laden(WLADEN.schlag);if(u.keys.i_mond&&(u.na=(u.na||0)+1)%10===0){this.ev.push({e:'sec',u,k:'mond'});this.al(1-u.side).forEach(x=>this.hit(u,x,1));}else for(let i=0;i<z.mal;i++)this.hit(u,b,z.m,{crit:z.crit});this.energy(u,20);
         if(u.keys.chain){const e=this.al(1-u.side).filter(x=>x!==b);if(e.length)this.hit(u,pick(e),.5);}}
-      if(!this.al(1).length){this.over='win';break;}if(!this.al(0).length){this.over='lose';break;}}
-    if(!this.over&&!this.al(1).length)this.over='win';if(!this.over&&!this.al(0).length)this.over='lose';if(!this.over&&this.t>=this.limit)this.over='time';}
+      if(this.aus(1)){this.over='win';break;}if(this.aus(0)){this.over='lose';break;}}
+    if(!this.over&&this.aus(1))this.over='win';if(!this.over&&this.aus(0))this.over='lose';if(!this.over&&this.t>=this.limit)this.over='time';}
 }
+/* ---------- Eigenheiten der Helden ----------
+   Eine Tabelle für alle. Die Klasse Battle ruft nur feste Auslöser, hier steht, was dann geschieht. Namen und Sätze stehen in data.js (eig).
+   start   Kampfstart                       takt     jeder Schritt (dt), auch betäubt
+   angriff vor dem eigenen Basisangriff     trifft   vor jedem eigenen Treffer (z.m = Stärke, z.ulti)    traf  nach jedem eigenen Treffer (z.d, z.crit)
+   treffer selbst getroffen (wahr = abgewehrt)   mit  ein Verbündeter wird getroffen (wahr = abgefangen)   gegner  ein Gegner hat Schaden genommen
+   ulti    nach der eigenen Ulti            heilung  nach einer eigenen Heilung
+   feind   Gegner fällt      freund  Verbündeter fällt      selbst  selbst fallen     (tot:1 = auch gefallen noch wach)
+   Schaden aus einer Eigenheit (B.eh, B.ew) löst keine weitere aus. u.e = Merkzettel des Helden. EZ = alle Zahlen */
+const EZ={
+  brandt:{mal:1,ab:.25,schild:.4,ruhe:1.5},
+  cinna:{max:5,m:.3},
+  ignar:{ruhe:.8,schlag:5},
+  ravik:{alle:4,heil:1},
+  vulkara:{voll:15,m:1.4},
+  sereth:{nach:2,hp:.5,brand:.3},
+  kaldrun:{alle:3,ab:.15,schild:.06},
+  perla:{unter:.25,t:1,mal:2},
+  krabbo:{je:.2,schild:.07},
+  nerissa:{jeder:3,m:.6,weich:1},
+  selka:{alle:6,m:1.2},
+  abyssos:{alle:12,ab:.4},
+  thalyra:{jeder:12,n:12,m:.4},
+  nautharion:{alle:3,je:.05,max:6,m:.3},
+  morchel:{reif:6,heil:1.1},
+  dornwolf:{jeder:3,alle:2,m:.9},
+  eschka:{voll:5,m:2.5},
+  bromm:{unter:.5,t:8,m:1,heil:.04},
+  altborke:{max:10,je:.3},
+  fenyra:{m:3.5,unv:2},
+  oryndel:{voll:3,hp:.035},
+  klapper:{lebt:.4,tot:.9},
+  wispra:{t:12,k:.5},
+  moros:{je:.08,max:5},
+  isolde:{alle:7,t:2,boss:3},
+  nekra:{t:1.5,alle:6},
+  morwenna:{teil:.12},
+  vargoth:{heil:.06,je:.13,max:7},
+  lumi:{teil:.35},
+  lio:{voll:7,m:6,je:.07},
+  orin:{alle:8,schild:.1},
+  astra:{alle:7,n:3,m:1.7},
+  solarius:{alle:6,je:.06,max:8},
+  celestine:{alle:5,klein:.4,jeder:7,gross:.4},
+  raikan:{nach:1.5,teil:.3},
+  nyxaria:{voll:3,m:.45},
+  elyrion:{hp:.25},
+  paar:{k:.1}
+};
+const stark=L=>L.reduce((m,x)=>!m||x.atk>m.atk?x:m,null),schwach=L=>L.reduce((m,x)=>!m||x.cur/x.max<m.cur/m.max?x:m,null);
+// Uhr eines Helden: wahr, wenn sie abgelaufen ist (und stellt sie neu)
+const uhrAb=(u,dt,alle)=>{u.e.t-=dt;if(u.e.t>0)return false;u.e.t=alle;return true;};
+const EIG={
+  /* Glutorden */
+  brandt:{mit(B,u,z){const b=z.b;if(u.e.n>=EZ.brandt.mal||z.d<b.cur+b.sh)return;u.e.n=(u.e.n||0)+1;b.sh=0;b.cur=1;B.zeig(u,'brandt',{b});b.unv=EZ.brandt.ruhe;B.ew(z.a,u,z.d*EZ.brandt.ab);if(!u.dead){u.sh=Math.min(u.max*.6,u.sh+u.max*EZ.brandt.schild);B.ev.push({e:'shield',u});}return true;}},
+  cinna:{traf(B,u,z){if(!z.b.dead)z.b.funken=Math.min(EZ.cinna.max,(z.b.funken||0)+1);},
+    feind(B,u,z){const n=z.b.funken,x=n&&B.al(1-u.side)[0];z.b.funken=0;if(x){x.funken=Math.min(EZ.cinna.max,(x.funken||0)+n);B.zeig(u,'cinna',{b:x,von:z.b});}},
+    ulti(B,u){for(const b of B.al(1-u.side))if(b.funken){const n=b.funken;b.funken=0;B.zeig(u,'cinna',{b,n});B.eh(u,b,EZ.cinna.m*n);}}},
+  ignar:{angriff(B,u,z){u.e.n=(u.e.n||0)+1;if(u.e.n>=4){u.e.n=0;z.m*=EZ.ignar.schlag;B.zeig(u,'ignar',{b:z.b});}else z.m*=EZ.ignar.ruhe;}},
+  ravik:{start(B,u){u.e.t=3;},takt(B,u,dt){u.e.t-=dt;if(u.e.t>0)return;const S=B.al(u.side).filter(x=>x.st.some(s=>SCHLECHT.includes(s.k))),x=S.find(x=>B.has(x,'stun'))||schwach(S);if(!x)return;u.e.t=EZ.ravik.alle;
+    const s=x.st.find(s=>s.k==='stun')||x.st.filter(s=>SCHLECHT.includes(s.k)).sort((a,b)=>b.t-a.t)[0];x.st=x.st.filter(q=>q!==s);B.zeig(u,'ravik',{b:x});B.eheil(u,x,u.atk*EZ.ravik.heil);}},
+  vulkara:{start(B,u){u.e.alt=B.brand[1-u.side];u.e.n=0;},takt(B,u){const n=B.brand[1-u.side];u.e.n+=n-u.e.alt;u.e.alt=n;if(u.e.n<EZ.vulkara.voll)return;u.e.n-=EZ.vulkara.voll;B.zeig(u,'vulkara');B.al(1-u.side).forEach(b=>B.eh(u,b,EZ.vulkara.m));}},
+  sereth:{selbst(B,u){if(u.e.n)return;u.e.n=1;const Z=EZ.sereth;B.warte[u.side]++;B.zeig(u,'glut');B.nach(Z.nach,()=>{B.warte[u.side]--;if(!u.dead)return;B.auf(u,Z.hp);B.zeig(u,'sereth');B.al(1-u.side).forEach(b=>B.st(b,{k:'burn',t:4,m:Z.brand},u));});}},
+  kaldrun:{start(B,u){u.e.t=0;},takt(B,u,dt){u.e.t-=dt;},mit(B,u,z){if(z.dot||z.flaeche||z.b.slot<2||u.e.t>0)return;u.e.t=EZ.kaldrun.alle;B.zeig(u,'kaldrun',{b:z.b});B.ew(z.a,u,z.d*EZ.kaldrun.ab);u.sh=Math.min(u.max*.6,u.sh+u.max*EZ.kaldrun.schild);return true;}},
+  /* Gezeitenhof */
+  perla:{start(B,u){u.e.n=EZ.perla.mal;},takt(B,u){if(!u.e.n)return;const x=B.al(u.side).find(x=>x.cur<x.max*EZ.perla.unter&&!(x.unv>0));if(!x)return;u.e.n--;x.unv=EZ.perla.t;x.blase=EZ.perla.t;B.zeig(u,'perla',{b:x});}},
+  krabbo:{start(B,u){u.e.n=0;},takt(B,u){const Z=EZ.krabbo;if(u.e.n>=4||1-u.cur/u.max<Z.je*(u.e.n+1))return;u.e.n++;const L=B.al(u.side),x=schwach(L.length>1?L.filter(x=>x!==u):L);x.sh=Math.min(x.max*.6,x.sh+u.max*Z.schild);B.zeig(u,'krabbo',{b:x});B.ev.push({e:'shield',u:x});}},
+  nerissa:{angriff(B,u,z){u.e.n=(u.e.n||0)+1;if(u.e.n<EZ.nerissa.jeder)return;u.e.n=0;z.mal=2;z.m*=EZ.nerissa.m;u.e.weich=B.t+EZ.nerissa.weich;B.zeig(u,'nerissa',{b:z.b});},treffer(B,u,z){if(!(u.e.weich>B.t)||z.dot||z.flaeche)return;u.e.weich=0;B.zeig(u,'weich');return true;}},
+  selka:{start(B,u){u.e.t=3;},takt(B,u,dt){if(!uhrAb(u,dt,EZ.selka.alle))return;const b=schwach(B.al(1-u.side));if(!b)return;B.zeig(u,'selka',{b});B.eh(u,b,EZ.selka.m);}},
+  abyssos:{start(B,u){u.e.t=0;},takt(B,u,dt){if(u.e.w&&B.wirft!==u.e.w){u.e.w=null;u.e.t=EZ.abyssos.alle;}u.e.t-=dt;},
+    treffer(B,u,z){return EIG.abyssos.mit(B,u,z);},mit(B,u,z){const w=B.wirft;if(u.e.t>0||!w||w.u.side===u.side||w.u!==z.a)return;if(u.e.w!==w){u.e.w=w;B.zeig(u,'abyssos');}z.d*=1-EZ.abyssos.ab;}},
+  thalyra:{traf(B,u){const Z=EZ.thalyra;u.e.n=(u.e.n||0)+1;if(u.e.n<Z.jeder)return;u.e.n=0;B.zeig(u,'thalyra');for(let i=0;i<Z.n;i++)B.nach(.15+i*.06,()=>{const L=B.al(1-u.side);if(L.length)B.eh(u,pick(L),Z.m);});}},
+  nautharion:{start(B,u){u.e.t=EZ.nautharion.alle;u.e.n=0;},takt(B,u,dt){const Z=EZ.nautharion;if(u.e.n>=Z.max){u.e.t=Z.alle;return;}if(!uhrAb(u,dt,Z.alle))return;u.e.n++;u.haut=u.e.n*Z.je;B.zeig(u,'eis');},
+    ulti(B,u){const n=u.e.n;if(!n)return;u.e.n=0;u.haut=0;B.zeig(u,'nautharion',{n});B.who(u,{to:'front'}).forEach(b=>B.eh(u,b,EZ.nautharion.m*n));}},
+  /* Wurzelvolk */
+  morchel:{takt(B,u,dt){const Z=EZ.morchel;for(const x of B.al(u.side)){if(x.pilz==null){if(x.cur<x.max*.92)x.pilz=0;continue;}x.pilz+=dt;if(x.pilz<Z.reif&&(x.cur>x.max*.3||x.pilz<2))continue;const r=Math.min(1,x.pilz/Z.reif);x.pilz=null;B.zeig(u,'morchel',{b:x});B.eheil(u,x,u.atk*Z.heil*r*r);}}},
+  dornwolf:{start(B,u){u.e.alt=B.schlag[u.side].n;u.e.t=0;},takt(B,u,dt){const Z=EZ.dornwolf,s=B.schlag[u.side];u.e.t-=dt;if(s.n-u.e.alt<Z.jeder||u.e.t>0||B.has(u,'stun'))return;u.e.alt=s.n;u.e.t=Z.alle;const b=s.b&&!s.b.dead&&!(s.b.weg>0)?s.b:B.target(u);if(!b)return;B.zeig(u,'dornwolf',{b});B.eh(u,b,Z.m);}},
+  eschka:{traf(B,u,z){const b=z.b,Z=EZ.eschka;if(b.dead)return;b.pfeil=(b.pfeil||0)+1;if(b.pfeil<Z.voll)return;b.pfeil=0;B.zeig(u,'eschka',{b});B.eh(u,b,Z.m);}},
+  bromm:{takt(B,u){const Z=EZ.bromm;if(u.e.n||u.cur>=u.max*Z.unter)return;u.e.n=1;B.geist.push({k:'baer',heil:Z.heil,u,a:{...u,keys:{}},m:Z.m,t:Z.t,max:Z.t,cdw:.5,alle:1.2});B.zeig(u,'bromm');}},
+  altborke:{treffer(B,u,z){if(!z.dot)z.a.kerbe=Math.min(EZ.altborke.max,(z.a.kerbe||0)+1);},trifft(B,u,z){if(z.ulti)z.m+=EZ.altborke.je*(z.b.kerbe||0);}},
+  fenyra:{feind(B,u,z){if(z.a!==u||z.eig)return;const b=schwach(B.al(1-u.side));u.unv=Math.max(u.unv||0,EZ.fenyra.unv);u.e.weg=EZ.fenyra.unv;B.zeig(u,'fenyra',{b});if(b)B.eh(u,b,EZ.fenyra.m);},takt(B,u,dt){if(u.e.weg>0)u.e.weg-=dt;}},
+  oryndel:{heilung(B,u,z){const b=z.b;if(b.dead||B.t-(b.blT??-9)<1)return;b.blT=B.t;b.bluete=(b.bluete||0)+1;if(b.bluete<EZ.oryndel.voll)return;b.bluete=0;b.st=b.st.filter(s=>!SCHLECHT.includes(s.k));B.zeig(u,'oryndel',{b});B.eheil(u,b,b.max*EZ.oryndel.hp);}},
+  /* Grabzirkel */
+  klapper:{start(B,u){const L=B.al(u.side).filter(x=>x!==u);u.e.z=L.reduce((m,x)=>!m||x.max*x.atk<m.max*m.atk?x:m,null);if(u.e.z)B.zeig(u,'schwur',{b:u.e.z});},freund(B,u,z){if(z.b!==u.e.z||u.e.n)return;u.e.n=1;B.zeig(u,'klapper');},trifft(B,u,z){z.m*=1+(u.e.n?EZ.klapper.tot:EZ.klapper.lebt);}},
+  wispra:{freund(B,u,z){const Z=EZ.wispra,b=z.b;B.geist=B.geist.filter(g=>g.b!==b);B.geist.push({k:'geist',u,b,a:{...b,dead:false,st:[],keys:{},atk:b.atk*Z.k,ls:0,e:{}},m:1,t:Z.t,max:Z.t,cdw:.5,alle:1.55});B.zeig(u,'wispra',{b});}},
+  moros:{trifft(B,u,z){const Z=EZ.moros;u.e.n=u.e.b===z.b?Math.min(Z.max,u.e.n+1):0;u.e.b=z.b;z.m*=1+Z.je*u.e.n;}},
+  isolde:{start(B,u){u.e.t=4;},takt(B,u,dt){const Z=EZ.isolde;u.e.t-=dt;if(u.e.t>0)return;const b=stark(B.al(1-u.side).filter(x=>x.boss||x.side===1||B.t>=(x.wach||0)));if(!b)return;u.e.t=Z.alle;
+    if(b.boss){B.st(b,{k:'slow',t:Z.boss,v:.4},u);B.zeig(u,'isolde',{b,boss:1});return;}b.weg=Z.t;b.hold=0;if(b.side===0)b.wach=B.t+Z.t+3;B.zeig(u,'isolde',{b});}},
+  nekra:{haende(B,u){if(B.t<(u.e.t||0))return;const L=B.al(1-u.side).filter(x=>!B.has(x,'stun')&&(x.side===1||B.t>=(x.wach||0))),b=stark(L.filter(x=>!x.boss))||L[0];if(!b)return;u.e.t=B.t+EZ.nekra.alle;B.zeig(u,'nekra',{b});B.st(b,{k:'stun',t:EZ.nekra.t,hand:1},u);},feind(B,u){EIG.nekra.haende(B,u);},freund(B,u){EIG.nekra.haende(B,u);}},
+  morwenna:{takt(B,u){const f=u.e.f;if(f&&!f[0].dead&&!f[1].dead)return;const L=B.al(1-u.side);if(L.length<2){u.e.f=null;return;}const a=B.target(u),b=stark(L.filter(x=>x!==a));u.e.f=[a,b];B.zeig(u,'morwenna',{b:a});},
+    gegner(B,u,z){const f=u.e.f;if(!f)return;const i=f.indexOf(z.b);if(i<0||f[1-i].dead)return;B.ew(u,f[1-i],z.d*EZ.morwenna.teil,1);}},
+  vargoth:{mehr(B,u){const Z=EZ.vargoth;if((u.e.n||0)>=Z.max)return;u.e.n=(u.e.n||0)+1;u.haut=1-Math.pow(1-Z.je,u.e.n);B.eheil(u,u,u.max*Z.heil);B.zeig(u,'vargoth');},feind(B,u){EIG.vargoth.mehr(B,u);},freund(B,u){EIG.vargoth.mehr(B,u);}},
+  /* Sternenwacht */
+  lumi:{heilung(B,u,z){const x=schwach(B.al(u.side).filter(x=>x!==z.b&&x.cur<x.max));if(!x||z.n<1)return;B.zeig(u,'lumi',{b:x,von:z.b});B.eheil(u,x,z.n*EZ.lumi.teil);}},
+  lio:{angriff(B,u,z){z.crit=EZ.lio.je*(u.e.n||0);},traf(B,u,z){const Z=EZ.lio;if(!z.crit)return;u.e.n=(u.e.n||0)+1;if(u.e.n<Z.voll)return;u.e.n=0;const b=stark(B.al(1-u.side));if(!b)return;B.zeig(u,'lio',{b});B.nach(.35,()=>B.eh(u,b,Z.m));}},
+  orin:{start(B,u){u.wachsam=1;u.e.t=0;},takt(B,u,dt){u.e.t-=dt;if(u.e.t>0)return;let x=B.al(u.side).find(x=>B.has(x,'stun'));u.e.t=EZ.orin.alle;if(!x){x=schwach(B.al(u.side));x.sh=Math.min(x.max*.6,x.sh+u.max*EZ.orin.schild);B.zeig(u,'mond',{b:x});B.ev.push({e:'shield',u:x});return;}x.st=x.st.filter(s=>s.k!=='stun');B.zeig(u,'orin',{b:x});}},
+  astra:{start(B,u){u.e.t=3;u.e.n=0;},takt(B,u,dt){if(uhrAb(u,dt,EZ.astra.alle)){u.e.n=EZ.astra.n;B.zeig(u,'astra');}},angriff(B,u,z){if(u.e.n>0){u.e.n--;z.crit=1;z.m*=EZ.astra.m;}}},
+  solarius:{start(B,u){u.e.t=EZ.solarius.alle;u.e.n=0;},takt(B,u,dt){const Z=EZ.solarius;if(u.e.n>=Z.max||!uhrAb(u,dt,Z.alle))return;u.e.n++;B.u.forEach(x=>{if(x.side===u.side)x.mehr=(x.mehr||0)+Z.je;});B.zeig(u,'solarius');}},
+  celestine:{start(B,u){u.e.t=EZ.celestine.alle;u.e.n=0;},takt(B,u,dt){const Z=EZ.celestine;if(!uhrAb(u,dt,Z.alle))return;const g=++u.e.n>=Z.jeder;if(g)u.e.n=0;B.zeig(u,'celestine',{gross:g});B.al(u.side).forEach(x=>B.eheil(u,x,g?x.max*Z.gross:u.atk*Z.klein,!g));}},
+  raikan:{traf(B,u,z){const b=z.b,d=z.d*EZ.raikan.teil;B.nach(EZ.raikan.nach,()=>{if(b.dead)return;B.zeig(u,'raikan',{b});B.ew(u,b,d);});}},
+  /* Secrets */
+  nyxaria:{start(B,u){u.e.n=0;const x=B.al(u.side).find(x=>x.id==='elyrion');if(!x)return;for(const q of[u,x]){for(const k of['atk','def','max','cur'])q[k]*=1+EZ.paar.k;q.paar=1;}B.zeig(u,'paar',{b:x});},
+    ulti(B,u){if(u.e.n>=EZ.nyxaria.voll)return;u.e.n++;B.mond={n:u.e.n,side:u.side};if(u.e.n>=EZ.nyxaria.voll)B.nacht[1-u.side]=1;B.zeig(u,'nyxaria',{n:u.e.n});},trifft(B,u,z){if(u.e.n>=EZ.nyxaria.voll)z.m*=1+EZ.nyxaria.m;}},
+  elyrion:{tot:1,letzter(B,u){if(u.e.n||u.totT===-9||B.lebt(u.side).length||B.warte[u.side])return;u.e.n=1;B.zeig(u,'elyrion');B.u.forEach(x=>{if(x.side===u.side&&x.dead)B.auf(x,EZ.elyrion.hp);});},freund(B,u){EIG.elyrion.letzter(B,u);},selbst(B,u){EIG.elyrion.letzter(B,u);}},
+};
 // Was die Fähigkeiten tun (Namen, Texte und Takt stehen in KRAFT)
 const KRAFTF={
   wut:(B,u)=>{if(u.cur<u.max*.5)B.st(u,{k:'haste',t:6,v:.35});},
@@ -411,7 +535,7 @@ function verlustGrund(B){const H=B.u.filter(u=>u.side===0),F=B.u.filter(u=>u.sid
   const heiler=H.some(u=>u.role==='heiler');if(T>7)W.heilung=heiler?.7*Math.max(0,1-q.heil/Math.max(1,q.ein)/.3):.7;
   const f=q.einAdv/Math.max(1,q.ein)-q.ausAdv/Math.max(1,q.aus);if(f>.3)W.fraktion=.5+f*.7;
   return Object.keys(W).reduce((a,k)=>W[k]>W[a]?k:a,'schaden');}
-function teamUnits(s){const b=teamBonus(s).s,U=s.team.map((uid,slot)=>{if(!uid)return null;const id=hid(uid),d=HERO[id],h=s.heroes[uid];return{id,uid,slot,name:d.name,f:d.f,role:d.role,skill:d.skill,ops:d.ops,aw:h.aw,gab:h.aw>=2?1:0,pow:h.aw>=5?1.6:h.aw>=3?1.25:1,...heroStats(s,uid,{bonus:b})};}).filter(Boolean);U.w=wEinheit(s);return U;}
+function teamUnits(s){const b=teamBonus(s).s,U=s.team.map((uid,slot)=>{if(!uid)return null;const id=hid(uid),d=HERO[id],h=s.heroes[uid];return{id,uid,slot,name:d.name,f:d.f,role:d.role,skill:d.skill,ops:d.ops,eig:d.eig,aw:h.aw,gab:h.aw>=2?1:0,pow:h.aw>=5?1.6:h.aw>=3?1.25:1,...heroStats(s,uid,{bonus:b})};}).filter(Boolean);U.w=wEinheit(s);return U;}
 
 /* ---------- Labyrinth der Schatten (S.lab): w = Woche, n = verbrauchte Läufe, best = weitester Raum, sieg = bezwungene Läufe, lauf = laufender Lauf:
    n = Stufe beim Start, karte[Raum 1 bis 12][Bahn 0 bis 2] = {a:Art, g:Welt, i:Kampf} oder null, r/p = letzter Raum und Bahn, weg = Bahnen bisher, team, leih = geliehene Helden, hp = Leben je Platz von 0 bis 1,
